@@ -229,6 +229,38 @@ function SeatCard({ seat }: { seat: PublicSeat }) {
     </li>
   );
 }
+
+function SeatRoster({ seats }: { seats: PublicSeat[] }) {
+  const livingSeats = seats.filter((s) => s.lifeStatus === 'alive');
+  const outSeats = seats.filter((s) => s.lifeStatus !== 'alive');
+
+  return (
+    <>
+      <ul className="host-grid">
+        {livingSeats.map((seat) => (
+          <SeatCard key={seat.seatId} seat={seat} />
+        ))}
+      </ul>
+      {outSeats.length > 0 && (
+        <div className="host-out-row" aria-label="Out players">
+          <span className="host-out-label">Out</span>
+          <ul className="host-out-list">
+            {outSeats.map((seat) => {
+              const statusLabel = seat.lifeStatus === 'banished' ? 'Banished' : 'Dead';
+              return (
+                <li key={seat.seatId} className="host-out-item">
+                  <span>{seat.displayName}</span>
+                  <span className="host-badge">{statusLabel}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
 const SLOT_LABELS: Record<Trait['slot'], string> = {
   hat: 'Hat',
   mask: 'Mask',
@@ -347,11 +379,7 @@ export function DayScreen({
 
       {dayResult && <DayResultBanner room={room} dayResult={dayResult} />}
 
-      <ul className="host-grid">
-        {room.seats.map((seat) => (
-          <SeatCard key={seat.seatId} seat={seat} />
-        ))}
-      </ul>
+      <SeatRoster seats={room.seats} />
     </section>
   );
 }
@@ -381,11 +409,7 @@ export function DiscussionScreen({
           ? 'Vote on your phone: banish a player, or Skip.'
           : 'Share your clues, or lie about them. Who is the Monster?'}
       </p>
-      <ul className="host-grid">
-        {room.seats.map((seat) => (
-          <SeatCard key={seat.seatId} seat={seat} />
-        ))}
-      </ul>
+      <SeatRoster seats={room.seats} />
     </section>
   );
 }
