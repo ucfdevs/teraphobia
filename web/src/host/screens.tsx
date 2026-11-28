@@ -13,7 +13,6 @@ import type {
   Preset,
   PublicSeat,
   RoomState,
-  Trait,
   VoteReveal,
 } from '../../../shared/generated/SocketEvents';
 
@@ -229,11 +228,13 @@ function SeatCard({ seat }: { seat: PublicSeat }) {
     </li>
   );
 }
-const SLOT_LABELS: Record<Trait['slot'], string> = {
-  hat: 'Hat',
-  mask: 'Mask',
-  item: 'Held item',
-};
+
+function formatTraitOption(option: string): string {
+  return option
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
 
 export function DayResultBanner({
   room,
@@ -272,18 +273,36 @@ export function DayResultBanner({
   }
 
   if (dayResult.action === 'commune' && dayResult.trait) {
+    const traitLabel = formatTraitOption(dayResult.trait.option);
     return (
       <section className="host-card host-day-result is-commune" aria-live="polite">
         <span className="host-badge">Today&apos;s Group Action: Commune</span>
-        <h3 className="host-day-result-title">
-          The Monster does NOT have:{' '}
-          <strong>
-            {SLOT_LABELS[dayResult.trait.slot]} &mdash; {dayResult.trait.option}
-          </strong>
-        </h3>
-        <p className="host-subtle">
-          The spirits ruled out this costume trait for everyone.
-        </p>
+        <div className="host-day-result-trait">
+          <div className="host-day-result-sprite-box" aria-hidden="true">
+            {(dayResult.trait.slot === 'mask' || dayResult.trait.slot === 'item') && (
+              <img
+                className="host-day-result-sprite is-base"
+                data-slot={dayResult.trait.slot}
+                src="/sprites/base.png"
+                alt=""
+              />
+            )}
+            <img
+              className="host-day-result-sprite"
+              data-slot={dayResult.trait.slot}
+              src={`/sprites/${dayResult.trait.option}.png`}
+              alt=""
+            />
+          </div>
+          <div>
+            <h3 className="host-day-result-title">
+              The Monster does NOT have: <strong>{traitLabel}</strong>
+            </h3>
+            <p className="host-subtitle">
+              The spirits ruled out this costume trait for everyone.
+            </p>
+          </div>
+        </div>
       </section>
     );
   }
