@@ -3,6 +3,7 @@
 // The shared screen never shows private info: no roles, no Day results, no Monster until Game over.
 
 import { useEffect, useState } from 'react';
+import QRCode from 'react-qr-code';
 import type {
   Costume,
   DayProgress,
@@ -89,7 +90,22 @@ export function Lobby({ room, onKick, onStart }: { room: RoomState; onKick(seatI
   return (
     <section className="host-card host-lobby" aria-labelledby="lobby-title">
       <h2 id="lobby-title" className="host-muted">Join on your phone with code</h2>
-      <p className="host-code" aria-label={`Room code ${room.code.split('').join(' ')}`}>{room.code}</p>
+      <div className="host-join-row">
+        <p className="host-code" aria-label={`Room code ${room.code.split('').join(' ')}`}>
+          {room.code}
+        </p>
+        <div
+          className="host-qr-box"
+          role="img"
+          aria-label={`Join lobby ${room.code}`}
+        >
+          <QRCode
+            size={120}
+            value={`https://teraphobia.com/join/${room.code}`}
+            title={`Join lobby ${room.code}`}
+          />
+        </div>
+      </div>
       <p className="host-muted">Open the Teraphobia app, enter the code and your name. Preset: {room.preset}.</p>
 
       <h3 className="host-subtitle">
