@@ -8,6 +8,19 @@
       "type": "string",
       "pattern": "^[A-Z]{4}$"
     },
+    "AvatarId": {
+      "description": "A profile's preset avatar (FR-15). The same list on web and iOS.",
+      "type": "string",
+      "enum": [
+        "villager-lantern",
+        "villager-scholar",
+        "villager-watchman",
+        "villager-herbalist",
+        "monster-vampire",
+        "monster-witch",
+        "monster-werewolf"
+      ]
+    },
     "DisplayName": {
       "description": "1 to 16 characters, unique within the room.",
       "type": "string",

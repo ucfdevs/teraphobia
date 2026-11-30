@@ -360,6 +360,11 @@ export interface RoomState {
 export type Preset = "quick" | "normal" | "relaxed";
 
 export interface PublicSeat {
+    /**
+     * The signed-in player's profile avatar, shown in the lobby. Null for guests and players
+     * with none.
+     */
+    avatarId:  AvatarID | null;
     connected: boolean;
     /**
      * Null in the lobby, before costumes are dealt.
@@ -369,6 +374,11 @@ export interface PublicSeat {
     lifeStatus:  LifeStatus;
     seatId:      string;
 }
+
+/**
+ * A profile's preset avatar (FR-15). The same list on web and iOS.
+ */
+export type AvatarID = "villager-lantern" | "villager-scholar" | "villager-watchman" | "villager-herbalist" | "monster-vampire" | "monster-witch" | "monster-werewolf";
 
 /**
  * Public costume: one option in each of the 3 slots.

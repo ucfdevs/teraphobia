@@ -15,13 +15,24 @@ struct ProfileTests {
         return try JSONDecoder.server.decode(Profile.self, from: Data(json.utf8))
     }
 
+    // The same ids as the web (#114), so an avatar picked on one shows on the other.
     @Test func savedAvatarIsShown() throws {
-        #expect(try profile(avatarId: "witch", signInMethods: ["password"]).avatar == .witch)
+        #expect(try profile(avatarId: "monster-witch", signInMethods: ["password"]).avatar == .monsterWitch)
+        #expect(try profile(avatarId: "villager-herbalist", signInMethods: ["password"]).avatar == .villagerHerbalist)
     }
 
     @Test(arguments: [nil, "crown"])
-    func missingOrUnknownAvatarShowsVillager(avatarId: String?) throws {
-        #expect(try profile(avatarId: avatarId, signInMethods: ["password"]).avatar == .villager)
+    func missingOrUnknownAvatarShowsTheLanternKeeper(avatarId: String?) throws {
+        #expect(try profile(avatarId: avatarId, signInMethods: ["password"]).avatar == .villagerLantern)
+    }
+
+    // Villagers first, then Monsters, in the web's order and with its names.
+    @Test func avatarsMatchTheWebPicker() {
+        #expect(AvatarID.allCases.map(\.rawValue) == ["villager-lantern", "villager-scholar", "villager-watchman", "villager-herbalist",
+                                                      "monster-vampire", "monster-witch", "monster-werewolf"])
+        #expect(AvatarID.allCases.map(\.name) == ["Lantern Keeper", "Town Scholar", "Night Watchman", "Herbalist",
+                                                  "Vampire", "Witch", "Werewolf"])
+        #expect(Set(AvatarID.allCases.map(\.symbol)).count == 7)
     }
 
     @Test func bothSignInMethodsAreNamed() throws {

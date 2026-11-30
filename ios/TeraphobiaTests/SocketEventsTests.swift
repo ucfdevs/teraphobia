@@ -27,6 +27,16 @@ struct SocketEventsTests {
         #expect(rejoined.results.first?.trait == Trait(option: .crown, slot: .hat))
     }
 
+    // Signed-in players' profile avatars show in the lobby. Guests have none (#114).
+    @Test func lobbySeatsCarryProfileAvatars() throws {
+        let state = try decode(RoomState.self, """
+        {"code":"ABCD","hostConnected":true,"preset":"normal","status":"lobby",
+         "seats":[{"seatId":"s1","displayName":"Gui","connected":true,"lifeStatus":"alive","costume":null,"avatarId":"monster-werewolf"},
+                  {"seatId":"s2","displayName":"Lili","connected":true,"lifeStatus":"alive","costume":null,"avatarId":null}]}
+        """)
+        #expect(state.seats.map(\.avatarID) == [.monsterWerewolf, nil])
+    }
+
     @Test func rejoinInLobbyHasNoRole() throws {
         let rejoined = try decode(YouRejoined.self, """
         {"room":{"code":"ABCD","hostConnected":true,"preset":"quick","status":"lobby","seats":[]},"results":[]}
@@ -96,6 +106,18 @@ struct SocketEventsTests {
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         #expect(json?["action"] as? String == "candle")
         #expect(json?["targetId"] as? String == "s2")
+    }
+
+    // A Witch whose fake met a Candle day keeps her power, so the server says so after every Day.
+    @Test func youPowerCarriesTheRealPowerState() throws {
+        #expect(try decode(YouPower.self, #"{"powerUsed":false}"#).powerUsed == false)
+        #expect(try decode(YouPower.self, #"{"powerUsed":true}"#).powerUsed == true)
+    }
+
+    // power:use takes no target, so the phone sends an empty object.
+    @Test func powerUseSendsNoTarget() throws {
+        let data = try JSONEncoder().encode(PowerUse(targetID: nil))
+        #expect(String(decoding: data, as: UTF8.self) == "{}")
     }
 
     @Test func nightPickUsesServerKeys() throws {

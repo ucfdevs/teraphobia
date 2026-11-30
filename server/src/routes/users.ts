@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/requireAuth.js'
 import { myGames } from './games.js'
 import { User } from '../models/user.js'
 import { validDisplayName } from '../lib/validation.js'
+import { presetAvatar } from '../lib/avatars.js'
 
 type UserDoc = InstanceType<typeof User>
 
@@ -16,7 +17,7 @@ export function profile(user: UserDoc) {
     id: user.id,
     email: user.email,
     displayName: user.displayName,
-    avatarId: user.avatarId ?? null,
+    avatarId: presetAvatar(user.avatarId),
     emailVerified: user.emailVerified,
     signInMethods,
     stats,
@@ -49,12 +50,12 @@ async function updateMe(req: Request, res: Response) {
     update.displayName = name
   }
   if (avatarId !== undefined) {
-    // Any short id until the preset icon list exists.
-    if (typeof avatarId !== 'string' || avatarId.trim().length < 1 || avatarId.trim().length > 32) {
-      res.status(400).json({ error: 'Avatar id must be 1 to 32 characters' })
+    const preset = presetAvatar(avatarId)
+    if (!preset) {
+      res.status(400).json({ error: 'Avatar must be one of the preset avatars' })
       return
     }
-    update.avatarId = avatarId.trim()
+    update.avatarId = preset
   }
 
   let user

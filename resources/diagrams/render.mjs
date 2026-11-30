@@ -16,7 +16,7 @@ const roots = {
 };
 
 const diagrams = [
-  { file: 'gantt', title: 'Schedule', caption: 'Four milestones from planning to the final demo.' },
+  { file: 'gantt', title: 'Schedule', caption: 'Four milestones and the dry-run fixes, from planning to the final demo.' },
   { file: 'erd', title: 'Data model', caption: 'MongoDB keeps accounts and finished games. Live games stay in server memory until they end.' },
   { file: 'use-case', title: 'Use cases', caption: 'What each actor can do. The host is an account holder, and a player can sign in but does not have to.' },
   { file: 'class', title: 'Game classes', caption: 'The server-side game model. Game runs the round loop, and each Monster type adds one power.' },

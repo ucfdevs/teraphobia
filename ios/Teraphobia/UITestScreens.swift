@@ -32,9 +32,11 @@ extension RoomClient {
             client.gameOver = GameOver(endReason: .outnumbered, hunches: [], monster: monster, rounds: 4, winner: .monster)
         case "waiting":
             // The lobby: no role or phase yet, and costumes aren't dealt until the game starts.
+            // Gui, Cameron and Lili are signed in with a profile avatar; Bernardo and Teresa are guests.
             client.you = nil
+            let avatars: [String: AvatarID] = ["seat0": .villagerLantern, "seat1": .monsterWerewolf, "seat2": .villagerHerbalist]
             let seats = PublicSeat.previews.map {
-                PublicSeat(connected: $0.seatID != "seat3", costume: nil, displayName: $0.displayName,
+                PublicSeat(avatarID: avatars[$0.seatID], connected: $0.seatID != "seat3", costume: nil, displayName: $0.displayName,
                            lifeStatus: .alive, seatID: $0.seatID)
             }
             client.room = RoomState(code: "ABCD", hostConnected: true, preset: .normal, seats: seats, status: .lobby)
@@ -42,7 +44,7 @@ extension RoomClient {
             let status: LifeStatus = arguments[index + 1] == "out-dead" ? .dead : .banished
             let seats = PublicSeat.previews.map {
                 $0.seatID == you.seatID
-                    ? PublicSeat(connected: true, costume: $0.costume, displayName: $0.displayName, lifeStatus: status, seatID: $0.seatID)
+                    ? PublicSeat(avatarID: nil, connected: true, costume: $0.costume, displayName: $0.displayName, lifeStatus: status, seatID: $0.seatID)
                     : $0
             }
             client.room = RoomState(code: "ABCD", hostConnected: true, preset: .normal, seats: seats, status: .playing)

@@ -7,7 +7,9 @@ import type { Socket } from 'socket.io'
 import { GameEngine } from '../game/engine.js'
 import { secureRandom } from '../game/random.js'
 import type { Rng } from '../game/random.js'
+import { presetAvatar } from '../lib/avatars.js'
 import { verifyAccessToken } from '../lib/session.js'
+import { User } from '../models/user.js'
 import { addSeat, findRoomByHost, getRoom, MAX_PLAYERS, MIN_PLAYERS, nameTaken, removeSeat } from '../rooms/store.js'
 import type { Room, Seat } from '../rooms/store.js'
 import { realClock } from './clock.js'
@@ -24,6 +26,8 @@ interface SocketData {
   // also sends `auth.player: true`.
   userId?: string
   signedInPlayer?: boolean
+  // A signed-in phone's profile avatar, read once at connect.
+  avatarId?: string | null
   role?: 'host' | 'player'
   code?: string
   seatId?: string
@@ -58,6 +62,7 @@ export function roomState(room: Room) {
         lifeStatus: player?.lifeStatus ?? 'alive',
         // Costumes are public once dealt at Start.
         costume: player ? { ...player.costume } : null,
+        avatarId: seat.avatarId ?? null,
       }
     }),
   }
@@ -77,6 +82,16 @@ function youRejoined(room: Room, seatId: string) {
     dayOptions: game && game.phase === 'day' && !game.over ? game.dayOptions() : null,
     dayResult: game?.lastDayOutcome ?? null,
     ...(you?.role === 'monster' ? { powerUsed: game!.powerUsed } : {}),
+  }
+}
+
+// The lobby still works when the database can't be read; the seat just shows no avatar.
+async function profileAvatar(userId: string) {
+  try {
+    const user = await User.findById(userId).select('avatarId').lean()
+    return presetAvatar(user?.avatarId)
+  } catch {
+    return null
   }
 }
 
@@ -111,7 +126,7 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
   }
 
   // A bad token is refused before connecting, so the host screen sees connect_error instead of joining as a phone.
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const token: unknown = socket.handshake.auth?.token
     if (token === undefined) return next()
     const userId = typeof token === 'string' ? verifyAccessToken(token) : null
@@ -121,8 +136,10 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       if (socket.handshake.auth?.player === true) return next()
       return next(new Error('Invalid or expired token'))
     }
-    ;(socket.data as SocketData).userId = userId
-    ;(socket.data as SocketData).signedInPlayer = socket.handshake.auth?.player === true
+    const data = socket.data as SocketData
+    data.userId = userId
+    data.signedInPlayer = socket.handshake.auth?.player === true
+    if (data.signedInPlayer) data.avatarId = await profileAvatar(userId)
     next()
   })
 
@@ -146,7 +163,10 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return takeSeat(socket, data, room, seat, true)
       }
       const accountSeat = data.signedInPlayer ? room.seats.find((s) => s.userId === data.userId) : undefined
-      if (accountSeat) return takeSeat(socket, data, room, accountSeat, true)
+      if (accountSeat) {
+        accountSeat.avatarId = data.avatarId
+        return takeSeat(socket, data, room, accountSeat, true)
+      }
 
       if (room.startedAt) return sendError(socket, 'game_started', 'Game already started', 'room:join')
       if (room.seats.length >= MAX_PLAYERS) return sendError(socket, 'room_full', 'This room is full', 'room:join')
@@ -154,7 +174,10 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
 
       const seat = addSeat(room, displayName)
       // Signed-in players' results count toward their stats (#37).
-      if (data.signedInPlayer) seat.userId = data.userId
+      if (data.signedInPlayer) {
+        seat.userId = data.userId
+        seat.avatarId = data.avatarId
+      }
       takeSeat(socket, data, room, seat, false)
     })
 

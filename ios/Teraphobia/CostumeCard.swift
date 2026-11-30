@@ -1,10 +1,12 @@
 import SwiftUI
 
-// A player as a card: their costume (or the Stranger when it isn't known yet) over their name.
+// A player as a card: their costume over their name. Before costumes are dealt, a signed-in player shows
+// their profile avatar and a guest shows the Stranger.
 // Selected cards get an orange border and a checkmark badge.
 struct CostumeCard: View {
     let name: String
     let costume: Costume?
+    var avatar: AvatarID? = nil
     var selected = false
     var spriteSize: CGFloat = 76
 
@@ -15,6 +17,10 @@ struct CostumeCard: View {
             Group {
                 if let costume {
                     CostumeView(costume: costume, size: spriteSize, boxed: false)
+                } else if let avatar {
+                    // A bit smaller than the sprite box, so the lobby's "You" tag in the corner doesn't sit on it.
+                    AvatarBadge(avatar: avatar, size: spriteSize * 0.8)
+                        .frame(width: spriteSize, height: spriteSize)
                 } else {
                     StrangerView(size: spriteSize)
                 }

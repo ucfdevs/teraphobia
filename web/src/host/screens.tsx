@@ -3,6 +3,7 @@
 // The shared screen never shows private info: no roles, no Day results, no Monster until Game over.
 
 import { useEffect, useState } from 'react';
+import QRCode from 'react-qr-code';
 import type {
   Costume,
   DayProgress,
@@ -88,7 +89,22 @@ export function Lobby({ room, onKick, onStart }: { room: RoomState; onKick(seatI
   return (
     <section className="host-card host-lobby" aria-labelledby="lobby-title">
       <h2 id="lobby-title" className="host-muted">Join on your phone with code</h2>
-      <p className="host-code" aria-label={`Room code ${room.code.split('').join(' ')}`}>{room.code}</p>
+      <div className="host-join-row">
+        <p className="host-code" aria-label={`Room code ${room.code.split('').join(' ')}`}>
+          {room.code}
+        </p>
+        <div
+          className="host-qr-box"
+          role="img"
+          aria-label={`Join lobby ${room.code}`}
+        >
+          <QRCode
+            size={120}
+            value={`https://teraphobia.com/join/${room.code}`}
+            title={`Join lobby ${room.code}`}
+          />
+        </div>
+      </div>
       <p className="host-muted">Open the Teraphobia app, enter the code and your name. Preset: {room.preset}.</p>
 
       <h3 className="host-subtitle">
@@ -229,12 +245,42 @@ function SeatCard({ seat }: { seat: PublicSeat }) {
   );
 }
 
-function formatTraitOption(option: string): string {
-  return option
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+function SeatRoster({ seats }: { seats: PublicSeat[] }) {
+  const livingSeats = seats.filter((s) => s.lifeStatus === 'alive');
+  const outSeats = seats.filter((s) => s.lifeStatus !== 'alive');
+
+  return (
+    <>
+      <ul className="host-grid">
+        {livingSeats.map((seat) => (
+          <SeatCard key={seat.seatId} seat={seat} />
+        ))}
+      </ul>
+      {outSeats.length > 0 && (
+        <div className="host-out-row" aria-label="Out players">
+          <span className="host-out-label">Out</span>
+          <ul className="host-out-list">
+            {outSeats.map((seat) => {
+              const statusLabel = seat.lifeStatus === 'banished' ? 'Banished' : 'Dead';
+              return (
+                <li key={seat.seatId} className="host-out-item">
+                  <span>{seat.displayName}</span>
+                  <span className="host-badge">{statusLabel}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </>
+  );
 }
+
+const SLOT_LABELS: Record<Trait['slot'], string> = {
+  hat: 'Hat',
+  mask: 'Mask',
+  item: 'Held item',
+};
 
 export function DayResultBanner({
   room,
@@ -366,11 +412,7 @@ export function DayScreen({
 
       {dayResult && <DayResultBanner room={room} dayResult={dayResult} />}
 
-      <ul className="host-grid">
-        {room.seats.map((seat) => (
-          <SeatCard key={seat.seatId} seat={seat} />
-        ))}
-      </ul>
+      <SeatRoster seats={room.seats} />
     </section>
   );
 }
@@ -400,11 +442,7 @@ export function DiscussionScreen({
           ? 'Vote on your phone: banish a player, or Skip.'
           : 'Share your clues, or lie about them. Who is the Monster?'}
       </p>
-      <ul className="host-grid">
-        {room.seats.map((seat) => (
-          <SeatCard key={seat.seatId} seat={seat} />
-        ))}
-      </ul>
+      <SeatRoster seats={room.seats} />
     </section>
   );
 }
