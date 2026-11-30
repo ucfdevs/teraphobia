@@ -425,6 +425,47 @@
   border-left-color: #38bdf8;
 }
 
+.host-day-result-trait {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.4rem;
+}
+
+.host-day-result-sprite-box {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: radial-gradient(circle at 50% 50%, rgba(226, 232, 240, 0.34), rgba(51, 65, 85, 0.85));
+}
+
+.host-day-result-sprite {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  transform-origin: center;
+  transform: scale(1.75);
+}
+
+.host-day-result-sprite[data-slot='hat'] {
+  transform: translate(11%, 33%) scale(1.3);
+}
+
+.host-day-result-sprite[data-slot='mask'] {
+  transform: translate(18%, 4%) scale(1.75);
+}
+
+.host-day-result-sprite[data-slot='item'] {
+  transform: translate(-30%, -6%) scale(1.15);
+}
+
 .host-day-result-title {
   margin: 0.4rem 0 0.25rem;
   font-size: 1.2rem;
