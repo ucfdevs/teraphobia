@@ -1,7 +1,8 @@
 import { useParams } from 'react-router-dom';
 
-// Public TestFlight invite for the iOS app. Swap in the real link from App Store Connect.
-const TESTFLIGHT_URL = 'https://testflight.apple.com/join/XXXXXXXX';
+// Public TestFlight invite for the iOS app (#131). VITE_TESTFLIGHT_URL can replace it without a code change.
+const TESTFLIGHT_URL =
+  (import.meta.env.VITE_TESTFLIGHT_URL as string | undefined) || 'https://testflight.apple.com/join/MuMN6NXu';
 
 // Opened from /join/ABCD when the app isn't installed. With the app installed, iOS opens the app instead (#34).
 export default function JoinFallbackPage() {
