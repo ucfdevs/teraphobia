@@ -20,16 +20,22 @@ sequenceDiagram
     S->>V: morning:reveal (dead players see Out)
     Note over S,W: win check
 
-    Note over M,W: Day actions (30s)
-    S->>W: phase:start day, endsAt
-    S->>V: phase:start day
-    S->>M: phase:start day (flavor message + power button)
+    Note over M,W: Day vote (30s)
+    S->>W: phase:start day, endsAt + day:options
+    S->>V: phase:start day + day:options
+    S->>M: phase:start day + day:options
     V->>S: day:submit search / commune / candle
+    M->>S: day:submit (the Monster votes too)
+    S->>W: day:progress (how many voted, never what)
     opt Vampire or Witch power unused
-        M->>S: power:use targetId
+        M->>S: power:use (no target)
     end
-    Note over V,W: timer ends: apply caps and Monster powers
-    S->>V: you:result (clue, nothing found, or candle blocked)
+    Note over V,W: timer ends: most votes wins, then the Monster's power
+    S->>W: day:result action, blocked, searcher or Commune trait
+    S->>M: day:result
+    S->>V: day:result
+    S->>V: you:result (Search clue, searcher only)
+    S->>M: you:power (is the power used?)
 
     Note over M,W: Discussion (60s), then vote (30s)
     S->>W: phase:start discussion, endsAt

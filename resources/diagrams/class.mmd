@@ -52,13 +52,13 @@ classDiagram
         <<abstract>>
         +player: Player
         +powerUsed: boolean
-        +usePower(target, game)
+        +usePower(game)
     }
     class Vampire {
-        +blockAction(target)
+        +blockTodaysAction()
     }
     class Witch {
-        +plantFakeClue(target)
+        +fakeTodaysClue()
     }
     class Werewolf {
         +doubleKill(a, b)
@@ -71,9 +71,10 @@ classDiagram
         +resume()
     }
     class DayResolver {
-        +searchCap: int
-        +communeCap: int
-        +resolve(actions, game) Result[]
+        +ballots: Map~string, DaySubmit~
+        +lastSearchRound: int
+        +options() DayOptions
+        +resolve(game) DayResult
     }
     class VoteTally {
         +votes: Map~string, string~

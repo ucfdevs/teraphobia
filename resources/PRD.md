@@ -2,7 +2,7 @@
 
 ## Overview
 
-Teraphobia is a Halloween social deduction party game for 4 to 8 players in one room: a web app runs the game on a shared screen, and each player uses an iOS app as their controller. One player is secretly a Monster who kills at night; the Villagers gather private clues about the Monster's costume by day and vote to banish a suspect.
+Teraphobia is a Halloween social deduction party game for 4 to 8 players in one room: a web app runs the game on a shared screen, and each player uses an iOS app as their controller. One player is secretly a Monster who kills at night. By day the village votes on one action that turns up a clue about the Monster's costume, then everyone votes to banish a suspect.
 
 **Goals**
 
@@ -59,15 +59,16 @@ One Monster hides among 3 to 7 Villagers; the game loops Night, Morning, Day, Di
 1. 4 to 8 players join; the host presses Start (unlocked at 4 players).
 2. The server deals each player a public costume: 3 slots (hat, mask, held item) with 4 options each, 64 combinations. Options differ by shape, never by color alone.
 3. No two costumes are identical, and every player shares 2 of 3 traits with at least one other player, so the deal never points at the Monster.
-4. The server picks one Monster at random. Type odds: Vampire 40%, Witch 40%, Werewolf 20% (Werewolf only in games of 6+ players). Everyone else is a Villager.
-5. Only the Monster's phone learns the Monster type. It stays secret from everyone until the game ends.
+4. In each slot, no option is worn by more than half the players (rounded up), and the deal favors options nobody wears yet, so no single trait points at most of the room.
+5. The server picks one Monster at random. Type odds: Vampire 40%, Witch 40%, Werewolf 20% (Werewolf only in games of 6+ players). Everyone else is a Villager.
+6. Only the Monster's phone learns the Monster type. It stays secret from everyone until the game ends.
 
 ### Monsters
 
 | Monster | Odds | Once-per-game power | How it stays hidden |
 | --- | --- | --- | --- |
-| Vampire | 40% | During Day, blocks one player's action | A blocked Search shows "You found nothing", and normal Searches are also empty about 20% of the time. A blocked Candle tells its player "The Monster blocked your candle" |
-| Witch | 40% | During Day, plants a fake clue in one player's Search | The fake trait looks exactly like a real Search result. If the target doesn't Search that day, the power is kept |
+| Vampire | 40% | During Day, blocks the village's action for that day | Not hidden: everyone sees "The Monster blocked today's action", and only the Vampire can block. A blocked Candle protects nobody. On a day with no action, the power is kept |
+| Witch | 40% | During Day, fakes the village's clue for that day | On a Search day the searcher gets a trait she does not wear; on a Commune day the screen shows one of her own traits as one the Monster lacks. Both look exactly like real clues. On a Candle day or a day with no action, the power is kept |
 | Werewolf | 20%, 6+ players | At Night, kills two players; never on Night 1 | Not hidden: a double kill reveals the Werewolf (accepted) |
 
 ### The round
@@ -76,11 +77,11 @@ See [One round (sequence)](diagrams/sequence-round.png). Timers shown are the No
 
 1. **Night (30s).** The Monster picks a victim. Villagers privately answer "Who do you suspect?" (shown as an end-game stat; it has no effect).
 2. **Morning (10s).** The shared screen reveals who died, or "Everyone survived the night" if a candle saved them. All deaths look the same.
-3. **Day actions (30s).** Each living Villager picks one private action:
-    - **Search the crime scene:** learn one random trait the Monster has (repeats allowed). Max 2 successful Searches per day; extra searchers are picked at random and get "You found nothing". The balance script may raise the cap to 3 at 7 to 8 players.
-    - **Commune with the dead:** learn one random trait the Monster does not have (9 possible, repeats allowed). Max 2 successful per day; others get "The dead are silent". All silent if nobody died last night.
-    - **Light a candle:** protect one other player from tonight's kill. Not yourself, and not the same player two nights in a row. A save is silent.
-4. The Monster takes no Villager action slot. Its phone shows rotating flavor messages ("The villagers are looking for you!", "Wait for your turn to strike!") plus its power button while unused.
+3. **Day (30s).** Every living player, the Monster included, votes on one action for the whole village. When the timer ends, the action with the most votes happens once. Ties are broken at random, and if nobody votes, nothing happens. The shared screen shows how many have voted, never who voted for what.
+    - **Search the crime scene:** one random Villager who voted Search (or any living Villager, if only the Monster did) privately learns one random trait the Monster wears (repeats allowed). The shared screen names the searcher but not the trait. Search is off the ballot the day after a Search, blocked or not.
+    - **Commune with the dead:** the shared screen shows one random trait the Monster does not wear (9 possible, repeats allowed), so everyone learns it.
+    - **Light a candle:** each Candle voter also picks a player to protect, and the most-picked player (ties broken at random) is safe from tonight's kill. The same player can't be protected two nights in a row. The shared screen says a candle was lit but never who it protects.
+4. The Monster votes on the Day ballot like everyone else, so every phone looks the same. The Vampire's and Witch's power sits inside the private role card, which opens when its owner holds it for half a second.
 5. **Discussion and vote (90s: 60 talk, 30 vote).** Players talk out loud and share or lie about their clues. Each living player votes for a player or Skip on their phone. Votes are secret while open; then the shared screen shows who voted for whom. A player is banished only with more votes than any other option, Skip included. A tie banishes nobody.
 
 ### Winning
@@ -96,12 +97,12 @@ Every phase ends on its timer, never early, so tapping speed proves nothing. The
 
 ### Why the game is not solved
 
-- Random costumes, Monster, Monster type, and Search results every game.
-- Clues are private, so every shared clue is a claim that might be a lie.
-- Daily Search and Commune caps stop the group from brute-forcing the 3 traits in one day.
-- The Monster type is secret, and Witch and most Vampire powers look like normal results.
-- Every costume has a lookalike, so even 2 known traits leave more than one suspect.
-- Identical phone screens and timer-only phases remove physical tells.
+- Random costumes, Monster, Monster type, and clues every game.
+- A Search clue goes only to the searcher, so a shared Search clue is a claim that might be a lie. Commune clues are public but only say what the Monster does not wear.
+- Search can't run two days in a row, so the village can't brute-force the 3 traits.
+- The Monster type is secret, and the Witch's fakes look exactly like real clues.
+- Every costume has a lookalike and options are spread across the room, so even 2 known traits leave more than one suspect.
+- Identical phone screens (the Monster votes on the Day ballot too) and timer-only phases remove physical tells.
 - A balance-simulation script plays thousands of bot games per player count and targets a 40% to 60% win rate for each side.
 
 ## Functional requirements
@@ -156,9 +157,9 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 
 **FR-9 Night.** The Monster picks a victim (two for an available Werewolf power). Villagers answer "Who do you suspect?". A Monster with no pick kills nobody.
 
-**FR-10 Day actions.** Each living Villager picks Search, Commune, or Candle, resolved at phase end with the caps and rules from Game rules. A player with no pick does nothing.
+**FR-10 Day vote.** Every living player, the Monster included, votes Search, Commune, or Candle (with a player to protect). At phase end the most-voted action happens once for the village, per Game rules. If nobody votes, nothing happens.
 
-**FR-11 Monster powers.** Each power can be used once per game, only in its phase, and the button disappears after use. Blocked Searches, blocked Communes, and faked clues look the same as normal results. A blocked Candle tells its player "The Monster blocked your candle", and the candle's target is not protected that night.
+**FR-11 Monster powers.** Each power can be used once per game, only in its phase. The Vampire's and Witch's powers take no target and act on that day's village action. After every Day the server tells the Monster's phone whether its power is used; the phone never decides that itself. A faked clue looks the same as a real one. A blocked action shows "The Monster blocked today's action" to everyone, and a blocked Candle protects nobody.
 
 **FR-12 Vote.** Living players vote for a player or Skip. A missed vote counts as Skip. The tally and who voted for whom show after the vote closes. The banish rule follows Game rules.
 
@@ -195,7 +196,7 @@ The shared screen tells the story everyone can see; the phone shows only what th
 | Lobby | Room code, join QR, live player list, kick, Start |
 | Night | Moonlit manor, countdown, no private info |
 | Morning | Who died, or "Everyone survived the night" |
-| Day | Countdown, all costumes with their 3 traits, living and dead players |
+| Day | Countdown, how many have voted, all costumes with their 3 traits, living and dead players, then the village's result |
 | Discussion and vote | Countdown, then the vote reveal (who voted for whom) and the banish result |
 | Game over | Winner, the Monster and its type, night hunches, Play again |
 | Paused | Shown when the host screen reconnects mid-game |
@@ -207,9 +208,9 @@ The shared screen tells the story everyone can see; the phone shows only what th
 | Join | Room code (prefilled from QR), display name, optional sign in |
 | Sign in / Register / Profile | Same account features as web |
 | Waiting room | Your costume preview, players joined so far |
-| Role reveal | Villager, or Monster + its type; hold to peek |
+| Role reveal | Villager, or Monster + its type. Hold to open, tap to close; the Vampire's and Witch's power is inside |
 | Night | Villager: "Who do you suspect?" Monster: pick a victim |
-| Day | Villager: Search, Commune, or Candle, then the private result. Monster: flavor message + power button |
+| Day | Everyone: vote Search, Commune, or Candle (with a player to protect), then the village's result. Only the searcher sees the Search clue |
 | Vote | Player list + Skip, then a locked-in state |
 | Out | Shown to dead or banished players until the game ends |
 | Game over | Win or lose, your stats update |
@@ -248,7 +249,7 @@ MongoDB stores accounts and finished games only; a live game lives in server mem
 | `games` | `_id`, `roomCode`, `hostUserId`, `preset`, `startedAt`, `endedAt`, `playerCount`, `monsterType`, `winner` (villagers, monster), `endReason` (banished, outnumbered, forfeit), `rounds` | One document per finished game |
 | `gamePlayers` | `_id`, `gameId`, `userId?`, `displayName`, `costume { hat, mask, item }`, `role` (villager, monster), `outcome` (won, lost), `diedRound?`, `nightHunches [playerId]` | Guests are saved with no `userId`. History queries use an index on `userId` |
 
-**In memory only (live game):** room code, seats and rejoin tokens, phase and timer, costumes, Monster seat and type, power used, candle targets, daily cap counters, votes. A server restart ends live games; that is accepted for v1.
+**In memory only (live game):** room code, seats and rejoin tokens, phase and timer, costumes, Monster seat and type, power used or pending, Day ballots, last Search round, candle targets, votes. A server restart ends live games; that is accepted for v1.
 
 ## REST API and socket events
 
@@ -286,16 +287,20 @@ Every event is defined once in `shared/` JSON Schema; quicktype generates the Ty
 | Client to server | `room:kick` (host) | seatId |
 | Client to server | `room:start` (host) | none |
 | Client to server | `night:submit` | victimIds, or suspectId for Villagers |
-| Client to server | `day:submit` | action (search, commune, candle), targetId? |
-| Client to server | `power:use` (Monster) | targetId |
+| Client to server | `day:submit` | action (search, commune, candle), targetId for Candle |
+| Client to server | `power:use` (Vampire or Witch) | none |
 | Client to server | `vote:submit` | targetId or skip |
 | Server to all | `room:state` | players, seats, host connected, preset |
 | Server to all | `phase:start` | phase, round, endsAt |
 | Server to all | `morning:reveal` | deadIds, or none |
+| Server to all | `day:options` | which actions are on today's ballot |
+| Server to all | `day:progress` | how many have voted, never what |
+| Server to all | `day:result` | the village's action, blocked, the searcher (Search) or the trait (Commune) |
 | Server to all | `vote:reveal` | votes by player, banishedId? |
 | Server to all | `game:over` | winner, monster seat and type, endReason, hunches |
 | Server to one | `you:role` | role, monsterType (Monster only), costume |
-| Server to one | `you:result` | private Search or Commune result |
+| Server to one | `you:result` | private Search clue (searcher only) |
+| Server to one | `you:power` | whether the power is used (Monster, after each Day) |
 | Server to one | `you:rejoined` | full private state after a reconnect |
 | Server to one | `error` | code, message |
 
@@ -331,7 +336,7 @@ The game engine is pure TypeScript with no I/O, so most rules are tested fast an
 
 | Layer | Tool | What it covers |
 | --- | --- | --- |
-| Unit: game engine | Vitest | Deal rules (unique costumes, every player has a lookalike), caps, candle rules, Monster powers, vote and tie rules, win checks, a seeded random generator for repeatable games |
+| Unit: game engine | Vitest | Deal rules (unique costumes, every player has a lookalike, option spread), the Day vote and Search cooldown, candle rules, Monster powers, vote and tie rules, win checks, a seeded random generator for repeatable games |
 | Unit: REST | Vitest + Supertest, in-memory MongoDB | At least one test per endpoint (rubric), plus error cases for auth |
 | Socket integration | Vitest + socket.io-client | Join, start, a full scripted game, secrecy (no client receives another player's private data) |
 | E2E web | Playwright, multiple browser contexts | Host plus 4 to 8 simulated players: full game to each win condition, kick, room lock, vote reveal |
