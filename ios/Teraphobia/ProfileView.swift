@@ -55,17 +55,11 @@ struct ProfileView: View {
         .refreshable { await load() }
     }
 
-    // The avatar big, the name under it, and the four avatars to pick from.
+    // The avatar big, the name under it, and the seven avatars to pick from.
     private func header(_ profile: Profile) -> some View {
         VStack(spacing: 16) {
-            Image(systemName: profile.avatar.symbol)
-                .font(.system(size: 52))
-                .foregroundStyle(Theme.text)
-                .frame(width: 112, height: 112)
-                .background(Theme.blood.opacity(0.85), in: Circle())
-                .overlay(Circle().strokeBorder(Theme.border, lineWidth: Theme.borderWidth))
+            AvatarBadge(avatar: profile.avatar, size: 112)
                 .shadow(color: Theme.blood.opacity(0.5), radius: 18)
-                .contentTransition(.symbolEffect(.replace))
                 // The avatar buttons below already say which icon it is.
                 .accessibilityHidden(true)
 
@@ -81,10 +75,10 @@ struct ProfileView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // Picking an icon saves it right away, like a Settings row.
+    // Picking an icon saves it right away, like a Settings row. Four Villagers on the first row, three Monsters on the next.
     private func avatarPicker(_ profile: Profile) -> some View {
-        HStack(spacing: 10) {
-            ForEach(Avatar.allCases) { avatar in
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+            ForEach(AvatarID.allCases) { avatar in
                 let selected = avatar == profile.avatar
                 Button {
                     guard !selected else { return }
@@ -93,13 +87,17 @@ struct ProfileView: View {
                     VStack(spacing: 4) {
                         Image(systemName: avatar.symbol)
                             .font(.title3)
+                        // Two-word names like Night Watchman wrap instead of shrinking.
                         Text(avatar.name)
                             .font(.caption.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(selected ? Theme.candle : Theme.text)
-                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 76)
                     .surface(.control, selected: selected, interactive: true)
                     .overlay(alignment: .topTrailing) {
                         if selected {

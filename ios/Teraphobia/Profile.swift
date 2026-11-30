@@ -21,9 +21,9 @@ struct Profile: Decodable {
         let werewolf: Int
     }
 
-    // No avatar yet, or an id this app doesn't know, shows the Villager.
-    var avatar: Avatar {
-        avatarId.flatMap(Avatar.init) ?? .villager
+    // No avatar yet, or an id this app doesn't know, shows the Lantern Keeper (the web's default too).
+    var avatar: AvatarID {
+        avatarId.flatMap(AvatarID.init) ?? .villagerLantern
     }
 
     // The server says "password" and "google"; players know them as these.
@@ -48,23 +48,6 @@ struct PastGame: Decodable, Identifiable {
     let outcome: String
 
     var won: Bool { outcome == "won" }
-}
-
-// The preset Villager and Monster icons (FR-15). The raw value is the avatarId the server saves.
-enum Avatar: String, CaseIterable, Identifiable {
-    case villager, vampire, witch, werewolf
-
-    var id: String { rawValue }
-    var name: String { rawValue.capitalized }
-
-    var symbol: String {
-        switch self {
-        case .villager: "person.fill"
-        case .vampire: "drop.fill"
-        case .witch: "wand.and.stars"
-        case .werewolf: "pawprint.fill"
-        }
-    }
 }
 
 extension JSONDecoder {

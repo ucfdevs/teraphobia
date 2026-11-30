@@ -1647,6 +1647,9 @@ public enum Preset: String, Codable, Equatable {
 
 // MARK: - PublicSeat
 public struct PublicSeat: Codable, Equatable {
+    /// The signed-in player's profile avatar, shown in the lobby. Null for guests and players
+    /// with none.
+    public let avatarID: AvatarID?
     public let connected: Bool
     /// Null in the lobby, before costumes are dealt.
     public let costume: Costume?
@@ -1655,11 +1658,13 @@ public struct PublicSeat: Codable, Equatable {
     public let seatID: String
 
     public enum CodingKeys: String, CodingKey {
+        case avatarID = "avatarId"
         case connected, costume, displayName, lifeStatus
         case seatID = "seatId"
     }
 
-    public init(connected: Bool, costume: Costume?, displayName: String, lifeStatus: LifeStatus, seatID: String) {
+    public init(avatarID: AvatarID?, connected: Bool, costume: Costume?, displayName: String, lifeStatus: LifeStatus, seatID: String) {
+        self.avatarID = avatarID
         self.connected = connected
         self.costume = costume
         self.displayName = displayName
@@ -1687,6 +1692,7 @@ public extension PublicSeat {
     }
 
     func with(
+        avatarID: AvatarID?? = nil,
         connected: Bool? = nil,
         costume: Costume?? = nil,
         displayName: String? = nil,
@@ -1694,6 +1700,7 @@ public extension PublicSeat {
         seatID: String? = nil
     ) -> PublicSeat {
         return PublicSeat(
+            avatarID: avatarID ?? self.avatarID,
             connected: connected ?? self.connected,
             costume: costume ?? self.costume,
             displayName: displayName ?? self.displayName,
@@ -1709,6 +1716,17 @@ public extension PublicSeat {
     func jsonString(encoding: String.Encoding = .utf8) throws -> String? {
         return String(data: try self.jsonData(), encoding: encoding)
     }
+}
+
+/// A profile's preset avatar (FR-15). The same list on web and iOS.
+public enum AvatarID: String, Codable, Equatable {
+    case monsterVampire = "monster-vampire"
+    case monsterWerewolf = "monster-werewolf"
+    case monsterWitch = "monster-witch"
+    case villagerHerbalist = "villager-herbalist"
+    case villagerLantern = "villager-lantern"
+    case villagerScholar = "villager-scholar"
+    case villagerWatchman = "villager-watchman"
 }
 
 //

@@ -118,7 +118,7 @@ private struct PhaseStartedAtKey: EnvironmentKey {
 // Sample players for the Night and Day previews.
 extension PublicSeat {
     static let previews = ["Gui", "Cameron", "Lili", "Bernardo", "Teresa"].enumerated().map { index, name in
-        PublicSeat(connected: true, costume: Costume(hat: .topHat, item: .lantern, mask: .dominoMask),
+        PublicSeat(avatarID: nil, connected: true, costume: Costume(hat: .topHat, item: .lantern, mask: .dominoMask),
                    displayName: name, lifeStatus: .alive, seatID: "seat\(index)")
     }
 }

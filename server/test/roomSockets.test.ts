@@ -5,6 +5,7 @@ import { io as connect } from 'socket.io-client'
 import type { Socket as ClientSocket } from 'socket.io-client'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { signAccessToken } from '../src/lib/session.js'
+import { createUser } from './helpers.js'
 import { clearRooms, createRoom, getRoom } from '../src/rooms/store.js'
 import { createSocketServer } from '../src/sockets/rooms.js'
 
@@ -132,9 +133,28 @@ describe('room:join', () => {
     const { state } = await join(code, '  Tera ')
 
     expect(state.seats).toEqual([
-      { seatId: expect.any(String), displayName: 'Tera', connected: true, lifeStatus: 'alive', costume: null },
+      { seatId: expect.any(String), displayName: 'Tera', connected: true, lifeStatus: 'alive', costume: null, avatarId: null },
     ])
     expect(await hostSees).toEqual(state)
+  })
+
+  // Profile avatars show in the lobby for signed-in players (#114). Guests have none.
+  it("shows a signed-in player's avatar on their seat", async () => {
+    const { code } = await hostedRoom()
+    const user = await createUser({ avatarId: 'monster-werewolf' })
+    const phone = client({ token: signAccessToken(user.id), player: true })
+    const { state } = await sendJoin(phone, code, 'Tera')
+    expect(state.seats[0].avatarId).toBe('monster-werewolf')
+
+    const { state: withGuest } = await join(code, 'Lili')
+    expect(withGuest.seats.map((s: any) => s.avatarId)).toEqual(['monster-werewolf', null])
+  })
+
+  it('shows an old iOS avatar as its preset on the seat', async () => {
+    const { code } = await hostedRoom()
+    const user = await createUser({ avatarId: 'witch' })
+    const { state } = await sendJoin(client({ token: signAccessToken(user.id), player: true }), code, 'Tera')
+    expect(state.seats[0].avatarId).toBe('monster-witch')
   })
 
   it('lets a phone with an expired token in as a guest', async () => {

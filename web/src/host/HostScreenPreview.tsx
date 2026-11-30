@@ -14,6 +14,7 @@ const mockRoom: RoomState = {
             connected: true,
             lifeStatus: 'alive',
             costume: { hat: 'top-hat', mask: 'domino-mask', item: 'lantern' },
+            avatarId: null,
         },
         {
             seatId: 'seat-2',
@@ -21,6 +22,7 @@ const mockRoom: RoomState = {
             connected: true,
             lifeStatus: 'dead',
             costume: { hat: 'jester-cap', mask: 'pumpkin-mask', item: 'pitchfork' },
+            avatarId: null,
         },
         {
             seatId: 'seat-3',
@@ -28,6 +30,7 @@ const mockRoom: RoomState = {
             connected: true,
             lifeStatus: 'alive',
             costume: { hat: 'crown', mask: 'skull-mask', item: 'raven' },
+            avatarId: null,
         },
         {
             seatId: 'seat-4',
@@ -35,6 +38,7 @@ const mockRoom: RoomState = {
             connected: true,
             lifeStatus: 'banished',
             costume: { hat: 'horned-helmet', mask: 'beak-mask', item: 'umbrella' },
+            avatarId: null,
         },
     ],
 };

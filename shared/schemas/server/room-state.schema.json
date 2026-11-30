@@ -33,9 +33,16 @@
             { "$ref": "../common.schema.json#/definitions/Costume" },
             { "type": "null" }
           ]
+        },
+        "avatarId": {
+          "description": "The signed-in player's profile avatar, shown in the lobby. Null for guests and players with none.",
+          "anyOf": [
+            { "$ref": "../common.schema.json#/definitions/AvatarId" },
+            { "type": "null" }
+          ]
         }
       },
-      "required": ["seatId", "displayName", "connected", "lifeStatus", "costume"],
+      "required": ["seatId", "displayName", "connected", "lifeStatus", "costume", "avatarId"],
       "additionalProperties": false
     }
   }

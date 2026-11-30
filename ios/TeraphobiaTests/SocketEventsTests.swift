@@ -27,6 +27,16 @@ struct SocketEventsTests {
         #expect(rejoined.results.first?.trait == Trait(option: .crown, slot: .hat))
     }
 
+    // Signed-in players' profile avatars show in the lobby. Guests have none (#114).
+    @Test func lobbySeatsCarryProfileAvatars() throws {
+        let state = try decode(RoomState.self, """
+        {"code":"ABCD","hostConnected":true,"preset":"normal","status":"lobby",
+         "seats":[{"seatId":"s1","displayName":"Gui","connected":true,"lifeStatus":"alive","costume":null,"avatarId":"monster-werewolf"},
+                  {"seatId":"s2","displayName":"Lili","connected":true,"lifeStatus":"alive","costume":null,"avatarId":null}]}
+        """)
+        #expect(state.seats.map(\.avatarID) == [.monsterWerewolf, nil])
+    }
+
     @Test func rejoinInLobbyHasNoRole() throws {
         let rejoined = try decode(YouRejoined.self, """
         {"room":{"code":"ABCD","hostConnected":true,"preset":"quick","status":"lobby","seats":[]},"results":[]}

@@ -28,7 +28,7 @@ describe.each([
 
 describe('GET /api/users/me', () => {
   it('returns the profile and stats without secrets', async () => {
-    const user = await createUser({ googleId: 'google-123', avatarId: 'bat' })
+    const user = await createUser({ googleId: 'google-123', avatarId: 'monster-witch' })
     const res = await request(app).get('/api/users/me').set('Authorization', bearer(user))
 
     expect(res.status).toBe(200)
@@ -36,7 +36,7 @@ describe('GET /api/users/me', () => {
       id: user.id,
       email: user.email,
       displayName: user.displayName,
-      avatarId: 'bat',
+      avatarId: 'monster-witch',
       emailVerified: false,
       signInMethods: ['password', 'google'],
       stats: { gamesPlayed: 0, villagerWins: 0, monsterWins: { vampire: 0, witch: 0, werewolf: 0 } },
@@ -44,6 +44,24 @@ describe('GET /api/users/me', () => {
     expect(res.body.createdAt).toEqual(expect.any(String))
     expect(res.body).not.toHaveProperty('passwordHash')
     expect(res.body).not.toHaveProperty('googleId')
+  })
+
+  // Before #114 the iOS app saved its own ids, so old accounts read back as the matching preset.
+  it.each([
+    ['villager', 'villager-lantern'],
+    ['vampire', 'monster-vampire'],
+    ['witch', 'monster-witch'],
+    ['werewolf', 'monster-werewolf'],
+  ])('reads the old iOS avatar %s as %s', async (stored, avatarId) => {
+    const user = await createUser({ avatarId: stored })
+    const res = await request(app).get('/api/users/me').set('Authorization', bearer(user))
+    expect(res.body.avatarId).toBe(avatarId)
+  })
+
+  it('reads an unknown avatar as none', async () => {
+    const user = await createUser({ avatarId: 'bat' })
+    const res = await request(app).get('/api/users/me').set('Authorization', bearer(user))
+    expect(res.body.avatarId).toBeNull()
   })
 })
 
@@ -53,12 +71,12 @@ describe('PATCH /api/users/me', () => {
     const res = await request(app)
       .patch('/api/users/me')
       .set('Authorization', bearer(user))
-      .send({ displayName: '  Night Owl  ', avatarId: 'owl', email: 'hacker@example.com', emailVerified: true })
+      .send({ displayName: '  Night Owl  ', avatarId: 'villager-watchman', email: 'hacker@example.com', emailVerified: true })
 
     expect(res.status).toBe(200)
-    expect(res.body).toMatchObject({ displayName: 'Night Owl', avatarId: 'owl', email: user.email, emailVerified: false })
+    expect(res.body).toMatchObject({ displayName: 'Night Owl', avatarId: 'villager-watchman', email: user.email, emailVerified: false })
     const saved = await User.findById(user.id)
-    expect(saved).toMatchObject({ displayName: 'Night Owl', avatarId: 'owl', email: user.email, emailVerified: false })
+    expect(saved).toMatchObject({ displayName: 'Night Owl', avatarId: 'villager-watchman', email: user.email, emailVerified: false })
   })
 
   it.each([[''], ['   '], ['x'.repeat(33)], [42]])('rejects displayName %j with 400', async (displayName) => {
@@ -68,10 +86,20 @@ describe('PATCH /api/users/me', () => {
     expect((await User.findById(user.id))!.displayName).toBe(user.displayName)
   })
 
-  it('rejects an invalid avatarId with 400', async () => {
-    const user = await createUser()
-    const res = await request(app).patch('/api/users/me').set('Authorization', bearer(user)).send({ avatarId: '' })
+  it.each([[''], ['owl'], [42]])('rejects avatarId %j with 400', async (avatarId) => {
+    const user = await createUser({ avatarId: 'monster-witch' })
+    const res = await request(app).patch('/api/users/me').set('Authorization', bearer(user)).send({ avatarId })
     expect(res.status).toBe(400)
+    expect(res.body).toEqual({ error: 'Avatar must be one of the preset avatars' })
+    expect((await User.findById(user.id))!.avatarId).toBe('monster-witch')
+  })
+
+  // An iOS build from before #114 still sends its own ids.
+  it('saves an old iOS avatar id as its preset', async () => {
+    const user = await createUser()
+    const res = await request(app).patch('/api/users/me').set('Authorization', bearer(user)).send({ avatarId: 'vampire' })
+    expect(res.body.avatarId).toBe('monster-vampire')
+    expect((await User.findById(user.id))!.avatarId).toBe('monster-vampire')
   })
 })
 
