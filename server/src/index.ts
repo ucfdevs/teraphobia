@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import mongoose from 'mongoose'
 import { createApp } from './app.js'
+import { buildIndexes } from './lib/indexes.js'
 import { AuthToken } from './models/authToken.js'
 import { Game } from './models/game.js'
 import { GamePlayer } from './models/gamePlayer.js'
@@ -14,7 +15,8 @@ if (!MONGODB_URI || !JWT_SECRET) {
 }
 
 await mongoose.connect(MONGODB_URI)
-await Promise.all([User.init(), AuthToken.init(), Game.init(), GamePlayer.init()])
+// A broken index is logged, not fatal: the game keeps running while someone fixes the data.
+await buildIndexes([User, AuthToken, Game, GamePlayer])
 
 // Express and socket.io share one port. Nginx is the only public entry point, so the API stays on localhost.
 const server = createServer(createApp())
