@@ -276,11 +276,13 @@ function SeatRoster({ seats }: { seats: PublicSeat[] }) {
   );
 }
 
-const SLOT_LABELS: Record<Trait['slot'], string> = {
-  hat: 'Hat',
-  mask: 'Mask',
-  item: 'Held item',
-};
+// "skull-mask" reads as "Skull Mask" on the shared screen.
+function formatTraitOption(option: string): string {
+  return option
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
 
 export function DayResultBanner({
   room,
