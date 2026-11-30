@@ -12,32 +12,37 @@ gantt
     Instructor check-in                    :crit, milestone, chk, 2026-11-06, 0d
 
     section M1 Foundations
-    Auth, email verify, reset (Teresa)     :active,  auth,  2026-11-07, 7d
-    REST API + MongoDB models (Bernardo)   :active,  rest,  2026-11-07, 7d
-    Shared socket schemas + quicktype (Bernardo) :   sch,   2026-11-07, 4d
-    Web shell + account pages (Lili, Cameron)       :active,  webs,  2026-11-08, 8d
-    iOS shell + join + sign in (Gui)       :active,  ioss,  2026-11-08, 8d
-    Design tokens + costume art v1 (Lili, Cameron) :active, tok,   2026-11-07, 9d
-    CI pipeline + auto deploy (Cameron)    :         ci,    2026-11-10, 6d
-    OpenAPI spec + SwaggerHub (Gui)        :         api,   2026-11-10, 6d
-    Test harness + REST unit tests (Bernardo) :      tst,   2026-11-11, 5d
+    Auth, email verify, reset (Teresa)     :done,    auth,  2026-11-07, 7d
+    REST API + MongoDB models (Bernardo)   :done,    rest,  2026-11-07, 7d
+    Shared socket schemas + quicktype (Bernardo) :done, sch,   2026-11-07, 4d
+    Web shell + account pages (Lili, Cameron)       :done,    webs,  2026-11-08, 8d
+    iOS shell + join + sign in (Gui)       :done,    ioss,  2026-11-08, 8d
+    Design tokens + costume art v1 (Lili, Cameron) :done, tok,   2026-11-07, 9d
+    CI pipeline + web auto deploy (Cameron) :done,   ci,    2026-11-10, 6d
+    OpenAPI spec (Gui)                     :done,    api,   2026-11-10, 6d
+    Test harness + REST unit tests (Bernardo) :done, tst,   2026-11-11, 5d
 
     section M2 Playable core
-    Lobby, rejoin tokens (Teresa)          :         lob,   2026-11-16, 4d
-    Phase engine + timers (Bernardo)       :         eng,   2026-11-16, 5d
-    Actions, powers, vote, win check (Teresa, Bernardo) : act, after eng, 4d
-    Web game screens (Lili, Cameron)                :         webg,  2026-11-16, 9d
-    iOS game screens (Gui)                 :         iosg,  2026-11-16, 9d
+    Lobby, rejoin tokens (Teresa)          :done,    lob,   2026-11-16, 4d
+    Phase engine + timers (Bernardo)       :done,    eng,   2026-11-16, 5d
+    Actions, powers, vote, win check (Teresa, Bernardo) :done, act, after eng, 4d
+    Web game screens (Lili, Cameron)                :active,  webg,  2026-11-16, 9d
+    iOS game screens (Gui)                 :done,    iosg,  2026-11-16, 9d
     Xcode Cloud builds (Cameron)           :         xcc,   2026-11-16, 3d
-    Full game playable                     :milestone, play, 2026-11-24, 0d
+    Full game playable                     :done, milestone, play, 2026-11-24, 0d
+
+    section Dry run fixes
+    Team dry run on teraphobia.com         :done, milestone, dry, 2026-11-19, 0d
+    Group Day vote, timers, host fixes (all) :active, fix,  2026-11-20, 9d
+    Bot dry run (Teresa)                   :done, milestone, bot, 2026-11-25, 0d
 
     section M3 Polish and ship
-    Stats + history (Teresa, Cameron, Gui)    :         stat,  2026-11-25, 4d
-    Balance simulation script (Bernardo)   :         bal,   2026-11-25, 4d
+    Stats + history (Teresa, Cameron, Gui)    :done,    stat,  2026-11-25, 4d
+    Balance simulation script (Bernardo)   :done,    bal,   2026-11-25, 4d
     E2E + reconnect tests (all)   :         e2e,   2026-11-21, 9d
     Load test, 5 games on the Droplet (Cameron) :     load,  2026-11-25, 2d
     Lighthouse 95+ pass (Cameron)             :         lh,    2026-11-26, 3d
-    TestFlight public build (Gui)          :         tf,    2026-11-26, 3d
-    Slides + AI disclosure (Gui)       :         sli,   2026-11-27, 3d
+    TestFlight public build (Gui)          :active,  tf,    2026-11-26, 3d
+    Slides + AI disclosure (Gui)       :active,  sli,   2026-11-27, 3d
     Presentation rehearsal (all)           :         reh,   2026-11-29, 2d
     Final demo                             :crit, milestone, demo, 2026-12-01, 0d
