@@ -157,6 +157,18 @@ final class TeraphobiaUITests: XCTestCase {
         XCTAssertTrue(button("Your role, hidden", in: app).waitForExistence(timeout: 10))
     }
 
+    // Signed-in players show their profile avatar in the lobby, and guests the Stranger (#114).
+    func testWaitingRoomShowsProfileAvatars() throws {
+        let app = launch("waiting")
+        XCTAssertTrue(app.navigationBars["Waiting room"].waitForExistence(timeout: 5))
+        XCTAssertTrue(text("Cameron, Werewolf avatar", in: app).exists)
+        XCTAssertTrue(text("Lili, Herbalist avatar", in: app).exists)
+        // A guest's card reads just the name.
+        XCTAssertFalse(text("Teresa, ", in: app).exists)
+        XCTAssertTrue(text("Teresa", in: app).exists)
+        try audit(app)
+    }
+
     func testDiscussionShowsClue() throws {
         let app = launch("discussion")
         XCTAssertTrue(text("The Monster wears the crown", in: app).waitForExistence(timeout: 5))

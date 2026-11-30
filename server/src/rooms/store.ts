@@ -15,6 +15,8 @@ export interface Seat {
   displayName: string
   connected: boolean
   userId?: string
+  // The signed-in player's profile avatar, shown in the lobby (#114).
+  avatarId?: string | null
   // The round the player dropped in, while they are away during a game.
   awayRound?: number
 }

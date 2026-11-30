@@ -1,6 +1,7 @@
 import SwiftUI
 
-// The lobby. Costumes are dealt when the game starts, so everyone shows up as the Stranger here.
+// The lobby. Costumes are dealt when the game starts, so signed-in players show their profile avatar here
+// and guests show up as the Stranger.
 struct WaitingRoomView: View {
     let client: RoomClient
 
@@ -88,7 +89,7 @@ private struct LobbySeat: View {
     let isYou: Bool
 
     var body: some View {
-        CostumeCard(name: seat.displayName, costume: nil)
+        CostumeCard(name: seat.displayName, costume: nil, avatar: seat.avatarID)
             .opacity(seat.connected ? 1 : 0.5)
             .overlay(alignment: .topLeading) {
                 if isYou {
@@ -102,7 +103,7 @@ private struct LobbySeat: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(seat.displayName)
+            .accessibilityLabel(seat.avatarID.map { "\(seat.displayName), \($0.name) avatar" } ?? seat.displayName)
             .accessibilityValue([isYou ? "You" : nil, seat.connected ? nil : "Away"].compactMap { $0 }.joined(separator: ", "))
     }
 }

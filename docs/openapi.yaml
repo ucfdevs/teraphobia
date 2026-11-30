@@ -463,11 +463,8 @@ paths:
                   maxLength: 32
                   description: Trimmed.
                 avatarId:
-                  type: string
-                  minLength: 1
-                  maxLength: 32
-                  description: Trimmed. Any id until the preset icon list exists.
-            example: { displayName: Night Owl, avatarId: owl }
+                  $ref: '#/components/schemas/AvatarId'
+            example: { displayName: Night Owl, avatarId: villager-watchman }
       responses:
         '200':
           description: The updated profile
@@ -481,7 +478,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               examples:
                 displayName: { value: { error: Display name must be 1 to 32 characters } }
-                avatarId: { value: { error: Avatar id must be 1 to 32 characters } }
+                avatarId: { value: { error: Avatar must be one of the preset avatars } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409':
           description: Someone else has that display name (usernames are unique, ignoring case)
@@ -717,6 +714,13 @@ components:
         displayName: { type: string, example: Ana }
         emailVerified: { type: boolean, example: false }
 
+    AvatarId:
+      type: string
+      description: >-
+        A preset avatar, from AvatarId in shared/schemas/common.schema.json. The old iOS ids (villager, vampire,
+        witch, werewolf) are still accepted and saved as villager-lantern, monster-vampire, monster-witch and
+        monster-werewolf.
+      enum: [villager-lantern, villager-scholar, villager-watchman, villager-herbalist, monster-vampire, monster-witch, monster-werewolf]
     Profile:
       type: object
       required: [id, email, displayName, avatarId, emailVerified, signInMethods, stats, createdAt]
@@ -727,6 +731,7 @@ components:
         avatarId:
           type: string
           nullable: true
+          description: One of AvatarId, or null when none is picked.
         emailVerified: { type: boolean }
         signInMethods:
           type: array
