@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PRESET_AVATARS } from '../lib/avatars';
 
 interface MonsterWins {
     vampire: number;
@@ -39,25 +40,15 @@ interface ProfilePageProps {
     onBack: () => void;
     onProfileUpdated: (displayName: string) => void;
     onTokenRotated: (newAccessToken: string) => void;
-  onUnauthorized?: () => void;
+    onUnauthorized?: () => void;
 }
-
-const PRESET_AVATARS = [
-    { id: 'villager-lantern', label: 'Lantern Keeper', role: 'Villager', badge: '🕯️' },
-    { id: 'villager-scholar', label: 'Town Scholar', role: 'Villager', badge: '📜' },
-    { id: 'villager-watchman', label: 'Night Watchman', role: 'Villager', badge: '🦉' },
-    { id: 'villager-herbalist', label: 'Herbalist', role: 'Villager', badge: '🌿' },
-    { id: 'monster-vampire', label: 'Vampire', role: 'Monster', badge: '🧛' },
-    { id: 'monster-witch', label: 'Witch', role: 'Monster', badge: '🧙' },
-    { id: 'monster-werewolf', label: 'Werewolf', role: 'Monster', badge: '🐺' },
-];
 
 export default function ProfilePage({
     accessToken,
     onBack,
     onProfileUpdated,
     onTokenRotated,
-  onUnauthorized,
+    onUnauthorized,
 }: ProfilePageProps) {
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [displayName, setDisplayName] = useState('');
@@ -82,10 +73,10 @@ export default function ProfilePage({
     const [passwordErr, setPasswordErr] = useState('');
 
     useEffect(() => {
-    if (!accessToken) {
-      onUnauthorized?.();
-      return;
-    }
+        if (!accessToken) {
+            onUnauthorized?.();
+            return;
+        }
         let cancelled = false;
         async function loadProfile() {
             setLoadingProfile(true);
@@ -94,10 +85,10 @@ export default function ProfilePage({
                 const res = await fetch('/api/users/me', {
                     headers: { Authorization: `Bearer ${accessToken}` },
                 });
-      if (res.status === 401) {
-        if (!cancelled) onUnauthorized?.();
-        return;
-      }
+                if (res.status === 401) {
+                    if (!cancelled) onUnauthorized?.();
+                    return;
+                }
                 const data = await res.json();
                 if (!res.ok) {
                     throw new Error(data.error || 'Failed to load profile.');
@@ -235,30 +226,30 @@ export default function ProfilePage({
             <div className="dash-header">
                 <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <div
-              aria-label="Avatar placeholder"
-              style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "9999px",
-                backgroundColor: "#1e293b",
-                border: "1px solid #475569",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 700,
-                fontSize: "1.1rem",
-                color: "#f8fafc",
-              }}
-            >
-              {(profile?.displayName?.[0] || "?").toUpperCase()}
-            </div>
-            <div>
-              <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#f8fafc" }}>
-                {profile ? profile.displayName : "Profile & Stats"}
-              </h2>
-            </div>
-          </div>
+                        <div
+                            aria-label="Avatar placeholder"
+                            style={{
+                                width: "44px",
+                                height: "44px",
+                                borderRadius: "9999px",
+                                backgroundColor: "#1e293b",
+                                border: "1px solid #475569",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: 700,
+                                fontSize: "1.1rem",
+                                color: "#f8fafc",
+                            }}
+                        >
+                            {(profile?.displayName?.[0] || "?").toUpperCase()}
+                        </div>
+                        <div>
+                            <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#f8fafc" }}>
+                                {profile ? profile.displayName : "Profile & Stats"}
+                            </h2>
+                        </div>
+                    </div>
                     {profile && (
                         <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginTop: '0.25rem' }}>
                             {profile.email} &bull;{' '}
