@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import mongoose from 'mongoose'
 import { createApp } from './app.js'
 import { buildIndexes } from './lib/indexes.js'
+import { serverCommit } from './lib/version.js'
 import { AuthToken } from './models/authToken.js'
 import { Game } from './models/game.js'
 import { GamePlayer } from './models/gamePlayer.js'
@@ -22,5 +23,6 @@ await buildIndexes([User, AuthToken, Game, GamePlayer])
 const server = createServer(createApp())
 createSocketServer(server)
 server.listen(Number(PORT), '127.0.0.1', () => {
-  console.log(`API and sockets listening on 127.0.0.1:${PORT}`)
+  // The deploy (server/scripts/deploy.sh) waits for this line with the commit it just checked out.
+  console.log(`API and sockets listening on 127.0.0.1:${PORT} (commit ${serverCommit()})`)
 })
