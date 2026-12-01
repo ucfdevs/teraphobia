@@ -165,7 +165,7 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 
 **FR-13 End of game.** The shared screen reveals the Monster, its type, the winner, and each player's night hunches. The result is saved to every signed-in player's history.
 
-**FR-13a End game early.** Once a game starts, the shared screen has an End game button at the top right, in every phase. It asks the host to confirm first. The server then ends the game as abandoned, as in FR-14: nobody wins, nothing is saved, and the code is freed. Only the host can do this, and the shared screen says the host ended the game.
+**FR-13a End game early.** Once a game starts, the shared screen has an End game button at the top right, in every phase. It asks the host to confirm first, and the timer keeps running while it asks. Only the host can do this, and not while the host screen is disconnected. The server then ends the game as abandoned, the same ending as when the host leaves (FR-14): nobody wins, no history or stats are saved, and the code is freed. The shared screen shows Game over with Play again.
 
 ### Disconnects
 
@@ -175,7 +175,7 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 - A missed phase counts as no action; a missed vote counts as Skip.
 - A player gone for 3 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
 - If the host screen drops, the game keeps running on the server, timers pause, and they resume when the host reopens the room.
-- If the host screen is away for 5 minutes, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
+- If the host screen is away for 5 minutes, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host ended or left the game and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
 
 ### Profiles and stats
 

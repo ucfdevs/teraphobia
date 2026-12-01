@@ -158,10 +158,10 @@ final class RoomClient {
 
     // The server's game:over. Not private, so tests can end a game without a server.
     func endGame(_ over: GameOver?) {
-        // The host screen never came back (#117). Nobody won, so there's no win or lose screen: back to Join.
+        // The host ended or left the game (#117). Nobody won, so there's no win or lose screen: back to Join.
         // A phone that was offline, or closed, gets this when it tries to rejoin.
         if over?.endReason == .abandoned {
-            roomError = "The host left, so the game ended"
+            roomError = "The host ended or left the game"
             leave()
             return
         }

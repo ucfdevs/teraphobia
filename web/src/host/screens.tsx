@@ -557,7 +557,7 @@ const END_REASONS = {
   banished: 'The Monster was banished.',
   outnumbered: 'Only one Villager was left.',
   forfeit: 'The Monster left the game.',
-  abandoned: 'The host screen was away for too long.',
+  abandoned: 'The host ended or left the game.',
 } as const;
 
 const WINNER_TITLES = {
@@ -565,23 +565,14 @@ const WINNER_TITLES = {
   monster: 'The Monster wins!',
 } as const;
 
-interface GameOverScreenProps {
-  room: RoomState;
-  result: GameOver;
-  // The host chose End game. Only used for an abandoned game: a normal ending can still get in first.
-  endedByHost?: boolean;
-  onPlayAgain(): void;
-}
-
-export function GameOverScreen({ room, result, endedByHost = false, onPlayAgain }: GameOverScreenProps) {
-  const reason = result.endReason === 'abandoned' && endedByHost ? 'The host ended the game.' : END_REASONS[result.endReason];
+export function GameOverScreen({ room, result, onPlayAgain }: { room: RoomState; result: GameOver; onPlayAgain(): void }) {
   return (
     <section className="host-stage" aria-labelledby="over-title">
       <h2 id="over-title" className="host-title">{result.winner ? WINNER_TITLES[result.winner] : 'Nobody wins'}</h2>
       <p className="host-reveal">
         The Monster was <strong>{nameOf(room, result.monster.seatId)}</strong>, a {result.monster.monsterType}.
       </p>
-      <p className="host-muted">{reason} The game lasted {result.rounds} round{result.rounds === 1 ? '' : 's'}.</p>
+      <p className="host-muted">{END_REASONS[result.endReason]} The game lasted {result.rounds} round{result.rounds === 1 ? '' : 's'}.</p>
 
       <h3 className="host-subtitle">Night hunches</h3>
       {result.hunches.length === 0 ? (

@@ -135,7 +135,7 @@ export interface GameOver {
     monster: Monster;
     rounds:  number;
     /**
-     * Null when the game was abandoned: the host screen never came back, so nobody won.
+     * Null when the game was abandoned: its host ended or left it, so nobody won.
      */
     winner: Winner | null;
 }

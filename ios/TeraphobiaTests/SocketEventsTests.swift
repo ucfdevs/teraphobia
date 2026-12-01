@@ -55,7 +55,7 @@ struct SocketEventsTests {
         #expect(over.hunches.first?.suspectID == "s2")
     }
 
-    // The host screen never came back, so nobody won (#117).
+    // The host ended or left the game, so nobody won (#117).
     @Test func abandonedGameHasNoWinner() throws {
         let over = try decode(GameOver.self, """
         {"winner":null,"endReason":"abandoned","rounds":2,"monster":{"seatId":"s2","monsterType":"witch"},"hunches":[]}

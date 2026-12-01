@@ -695,7 +695,7 @@ public struct GameOver: Codable, Equatable {
     public let hunches: [Hunch]
     public let monster: Monster
     public let rounds: Int
-    /// Null when the game was abandoned: the host screen never came back, so nobody won.
+    /// Null when the game was abandoned: its host ended or left it, so nobody won.
     public let winner: Winner?
 
     public init(endReason: EndReason, hunches: [Hunch], monster: Monster, rounds: Int, winner: Winner?) {

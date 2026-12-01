@@ -173,7 +173,7 @@ export class GameEngine {
     return this.finish({ ...this.reveal(), winner, endReason })
   }
 
-  // Ends the game with no winner, when the host screen never comes back.
+  // Ends the game with no winner, when its host ends or leaves it.
   abandon(): Outbound[] {
     if (this.over) return []
     return this.finish({ ...this.reveal(), winner: null, endReason: 'abandoned' })

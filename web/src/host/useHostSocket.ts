@@ -39,8 +39,6 @@ export interface HostGame {
   roomGone: boolean;
   // False for the first second of each phase, and from a skip until the next phase:start.
   canSkip: boolean;
-  // This screen asked to end the game.
-  endRequested: boolean;
   error: ServerError | null;
   kick(seatId: string): void;
   start(): void;
@@ -65,7 +63,6 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
   const [gameOver, setGameOver] = useState<GameOver | null>(null);
   const [roomGone, setRoomGone] = useState(false);
   const [canSkip, setCanSkip] = useState(false);
-  const [endRequested, setEndRequested] = useState(false);
   const [error, setError] = useState<ServerError | null>(null);
 
   useEffect(() => {
@@ -141,7 +138,6 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
     gameOver,
     roomGone,
     canSkip,
-    endRequested,
     error,
     kick: (seatId) => socketRef.current?.emit('room:kick', { seatId }),
     start: () => socketRef.current?.emit('room:start', {}),
@@ -150,10 +146,7 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
       setCanSkip(false);
       socketRef.current?.emit('phase:skip', {});
     },
-    endGame: () => {
-      setEndRequested(true);
-      socketRef.current?.emit('game:end', {});
-    },
+    endGame: () => socketRef.current?.emit('game:end', {}),
     clearError: () => setError(null),
   };
 }

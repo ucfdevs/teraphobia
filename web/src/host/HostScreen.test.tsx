@@ -279,7 +279,7 @@ describe('the End game button', () => {
     expect(endButton()!.disabled).toBe(false);
   });
 
-  it('says the host ended the game, and stays on Game over after the server disconnects it', () => {
+  it('stays on Game over, which fits ending or leaving a game, after the server disconnects it', () => {
     startPlaying();
     clickEndButton();
     clickInDialog('End game');
@@ -288,7 +288,7 @@ describe('the End game button', () => {
     serverSends('disconnect');
 
     expect(container.querySelector('h2')!.textContent).toBe('Nobody wins');
-    expect(container.textContent).toContain('The host ended the game.');
+    expect(container.textContent).toContain('The host ended or left the game.');
     expect(container.querySelector('.host-paused')).toBeNull();
   });
 
@@ -299,6 +299,6 @@ describe('the End game button', () => {
     serverSends('game:over', over);
 
     expect(container.textContent).toContain('The Monster was banished.');
-    expect(container.textContent).not.toContain('The host ended the game.');
+    expect(container.textContent).not.toContain('The host ended or left the game.');
   });
 });
