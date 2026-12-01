@@ -55,6 +55,9 @@ jobs:
       - name: Run linting
         run: npm run lint
 
+      - name: Run tests
+        run: npm test
+
       - name: Build
         # The Google button only renders with a client ID. It's the public web OAuth client ID (the same value
         # as the server's GOOGLE_WEB_CLIENT_ID), so it's a repo variable, not a secret.

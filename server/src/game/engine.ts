@@ -23,14 +23,14 @@ export interface Player {
 export type Winner = 'villagers' | 'monster'
 export type EndReason = 'banished' | 'outnumbered' | 'forfeit'
 
-// The `game:over` payload.
-export interface GameOver {
-  winner: Winner
-  endReason: EndReason
+interface GameReveal {
   rounds: number
   monster: { seatId: string; monsterType: MonsterType }
   hunches: Hunch[]
 }
+
+// The `game:over` payload. An abandoned game has no winner and is never saved.
+export type GameOver = GameReveal & ({ winner: Winner; endReason: EndReason } | { winner: null; endReason: 'abandoned' })
 
 // Something the socket layer should send: to the whole room, or privately to one seat.
 export interface Outbound {
@@ -170,14 +170,26 @@ export class GameEngine {
 
   // Ends the game with this result and returns the game:over event.
   end(winner: Winner, endReason: EndReason): Outbound[] {
-    this.over = {
-      winner,
-      endReason,
+    return this.finish({ ...this.reveal(), winner, endReason })
+  }
+
+  // Ends the game with no winner, when the host screen never comes back.
+  abandon(): Outbound[] {
+    if (this.over) return []
+    return this.finish({ ...this.reveal(), winner: null, endReason: 'abandoned' })
+  }
+
+  private finish(over: GameOver): Outbound[] {
+    this.over = over
+    return [{ to: 'room', event: 'game:over', payload: over }]
+  }
+
+  private reveal(): GameReveal {
+    return {
       rounds: this.round,
       monster: { seatId: this.monsterSeatId, monsterType: this.monsterType },
       hunches: this.hunches.map((h) => ({ ...h })),
     }
-    return [{ to: 'room', event: 'game:over', payload: this.over }]
   }
 
   checkWin(): Outbound[] {

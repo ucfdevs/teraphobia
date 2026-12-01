@@ -127,10 +127,13 @@ export interface GameOver {
     hunches: Hunch[];
     monster: Monster;
     rounds:  number;
-    winner:  Winner;
+    /**
+     * Null when the game was abandoned: the host screen never came back, so nobody won.
+     */
+    winner: Winner | null;
 }
 
-export type EndReason = "banished" | "outnumbered" | "forfeit";
+export type EndReason = "banished" | "outnumbered" | "forfeit" | "abandoned";
 
 export interface Hunch {
     round: number;
