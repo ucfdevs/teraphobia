@@ -42,6 +42,38 @@ struct SavedSeatTests {
         #expect(RoomClient.savedSeat() == nil)
     }
 
+    // In the lobby, or reconnecting to it: the server closed the room, so it's back to Join.
+    @Test(arguments: [false, true])
+    func closedLobbyGoesBackToJoinAndSaysWhy(reconnecting: Bool) {
+        RoomClient.saveSeat(seat)
+        let client = RoomClient()
+        client.joined = true
+        client.reconnecting = reconnecting
+
+        #expect(client.closeLobby(ServerError(code: .roomNotFound, event: nil, message: "This room has closed")))
+        #expect(!client.joined)
+        #expect(!client.reconnecting)
+        #expect(client.roomError == "The room closed")
+        #expect(RoomClient.savedSeat() == nil)
+    }
+
+    // A wrong code on the Join screen, a game already dealt, another error, or a failed retry isn't a closed lobby.
+    @Test func otherErrorsDoNotCloseTheLobby() {
+        let roomNotFound = ServerError(code: .roomNotFound, event: "room:join", message: "No room with that code")
+        let client = RoomClient()
+        #expect(!client.closeLobby(roomNotFound))
+
+        client.joined = true
+        #expect(!client.closeLobby(nil))
+        #expect(!client.closeLobby(ServerError(code: .invalidRejoinToken, event: "room:join", message: "That seat is no longer yours")))
+
+        let costume = Costume(hat: .crown, item: .lantern, mask: .dominoMask)
+        client.you = YouRole(costume: costume, monsterType: nil, role: .villager, seatID: "s1")
+        #expect(!client.closeLobby(roomNotFound))
+        #expect(client.joined)
+        #expect(client.roomError == nil)
+    }
+
     @Test func finishedGameStaysOnGameOver() {
         RoomClient.saveSeat(seat)
         let client = RoomClient()

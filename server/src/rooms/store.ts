@@ -32,11 +32,25 @@ export interface Room {
   // Set at Start.
   game?: GameEngine
   runner?: GameRunner
+  // Set while a lobby counts down to closing without its host screen. Stops that countdown.
+  cancelHostWait?: () => void
 }
 
 export type RoomStatus = 'open' | 'started' | 'full'
 
 const rooms = new Map<string, Room>()
+let roomCreated: ((room: Room) => void) | undefined
+let roomReplaced: ((room: Room) => void) | undefined
+
+// The socket server owns the clock, so it hears about each new room, even one its host screen never opens.
+export function onRoomCreated(listener: (room: Room) => void) {
+  roomCreated = listener
+}
+
+// Called with a host's old room just before a new one replaces it, so its phones can be told.
+export function onRoomReplaced(listener: (room: Room) => void) {
+  roomReplaced = listener
+}
 
 function randomCode() {
   let code = ''
@@ -51,7 +65,9 @@ export function normalizeCode(code: string) {
 export function createRoom(hostUserId: string, preset: Preset): Room {
   // One live room per host: a new room replaces the old one, so rooms can't pile up.
   for (const room of rooms.values()) {
-    if (room.hostUserId === hostUserId) deleteRoom(room.code)
+    if (room.hostUserId !== hostUserId) continue
+    roomReplaced?.(room)
+    deleteRoom(room.code)
   }
   // 26^4 = 456,976 codes, so collisions are rare; the cap only guards against a full store.
   for (let attempt = 0; attempt < 1000; attempt += 1) {
@@ -59,6 +75,7 @@ export function createRoom(hostUserId: string, preset: Preset): Room {
     if (rooms.has(code)) continue
     const room: Room = { code, preset, hostUserId, hostConnected: false, createdAt: new Date(), seats: [] }
     rooms.set(code, room)
+    roomCreated?.(room)
     return room
   }
   throw new Error('No free room codes')
@@ -98,13 +115,19 @@ export function roomStatus(room: Room): RoomStatus {
   return 'open'
 }
 
-// Frees the code (game end or host leaves).
+function stopTimers(room: Room) {
+  room.runner?.stop()
+  room.cancelHostWait?.()
+}
+
+// Frees the code (game end, host leaves, or a lobby whose host screen stays away).
 export function deleteRoom(code: string) {
-  getRoom(code)?.runner?.stop()
+  const room = getRoom(code)
+  if (room) stopTimers(room)
   return rooms.delete(normalizeCode(code))
 }
 
 export function clearRooms() {
-  for (const room of rooms.values()) room.runner?.stop()
+  for (const room of rooms.values()) stopTimers(room)
   rooms.clear()
 }

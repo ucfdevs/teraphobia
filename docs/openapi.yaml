@@ -549,8 +549,9 @@ paths:
       summary: Create a room (verified host)
       description: |
         Returns a 4-letter code that is unique among live rooms. A host has one live room at a time:
-        creating a new one closes the old one. The host screen then connects to Socket.io with its access
-        token to run the lobby.
+        creating a new one closes the old one, and a game running there ends as abandoned. The host screen
+        then connects to Socket.io with its access token to run the lobby. If it's away for 30 minutes, or
+        never connects, the lobby closes.
       security:
         - bearerAuth: []
       requestBody:

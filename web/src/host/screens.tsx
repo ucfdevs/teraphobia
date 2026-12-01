@@ -553,7 +553,7 @@ const END_REASONS = {
   banished: 'The Monster was banished.',
   outnumbered: 'Only one Villager was left.',
   forfeit: 'The Monster left the game.',
-  abandoned: 'The host screen was away for too long.',
+  abandoned: 'The host left the game.',
 } as const;
 
 const WINNER_TITLES = {

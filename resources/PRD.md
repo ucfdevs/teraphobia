@@ -173,7 +173,9 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 - A missed phase counts as no action; a missed vote counts as Skip.
 - A player gone for 2 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
 - If the host screen drops, the game keeps running on the server, timers pause, and they resume when the host reopens the room.
-- If the host screen is away for 5 minutes, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
+- If a lobby's host screen is away for 30 minutes, or never opens in the first 30, the server closes the room and frees the code. It waits longer than mid-game because a host laptop can sleep while players are still arriving. Phones say the room closed and return to Join, including one that only lost its connection and finds the room gone when it reconnects.
+- If the host screen is away for 5 minutes during a game, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
+- A host has one room at a time, so creating a new one closes the old one right away. In a lobby, phones say the room closed and return to Join. A running game ends as abandoned, as above. A host tab still connected to the old room is disconnected too.
 
 ### Profiles and stats
 
@@ -341,7 +343,7 @@ The game engine is pure TypeScript with no I/O, so most rules are tested fast an
 | Unit: REST | Vitest + Supertest, in-memory MongoDB | At least one test per endpoint (rubric), plus error cases for auth |
 | Socket integration | Vitest + socket.io-client | Join, start, a full scripted game, secrecy (no client receives another player's private data) |
 | E2E web | Playwright, multiple browser contexts | Host plus 4 to 8 simulated players: full game to each win condition, kick, room lock, vote reveal |
-| Reconnect | Playwright + socket client | Player drop and rejoin, Monster gone 2 rounds (forfeit), host screen drop pauses timers, host gone 5 minutes (abandoned) |
+| Reconnect | Playwright + socket client | Player drop and rejoin, Monster gone 2 rounds (forfeit), host screen drop pauses timers, host gone 5 minutes (abandoned), lobby host gone 30 minutes (closed), room replaced by a new one |
 | iOS | XCTest + XCUITest (Xcode Cloud) | Join flow, each phase screen, reconnect banner, decoding of generated types |
 | Balance | Node script with bot strategies | Thousands of games per player count; flags any count where one side wins under 40% or over 60% |
 | Lighthouse | Lighthouse CI | 95+ performance and accessibility, desktop and mobile |
