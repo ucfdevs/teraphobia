@@ -88,6 +88,45 @@ describe('Witch', () => {
     }
   })
 
+  it('fakes a Search with a trait a living Villager wears that Commune hasn’t cleared, over 1,000 seeded games (#105)', () => {
+    for (let i = 0; i < 1000; i += 1) {
+      // Seed ranges don't overlap, so every game is different.
+      const game = engineWith(4 + (i % 5), 'witch', i * 1000)
+
+      // A Commune, then a death, then the faked Search.
+      const [victim, voter] = villagerIds(game)
+      advanceTo(game, 'day')
+      game.submitDay(voter, { action: 'commune' })
+      const cleared = dayResult(game.endPhase()).trait.option
+      advanceTo(game, 'night', 2)
+      game.submitNight(game.monsterSeatId, { victimIds: [victim] })
+      advanceTo(game, 'day', 2)
+      const unclearedLeft = game.dayOptions().commune
+      game.submitDay(voter, { action: 'search' })
+      expect(game.usePower(game.monsterSeatId)).toBeNull()
+
+      const { trait } = eventsNamed(game.endPhase(), 'you:result')[0]
+      expect(monsterHas(game, trait)).toBe(false)
+      const wearers = villagerIds(game).filter((id) => game.alive(id) && game.player(id)!.costume[trait.slot as 'hat'] === trait.option)
+      expect(wearers).not.toEqual([])
+      if (unclearedLeft) expect(trait.option).not.toBe(cleared)
+    }
+  })
+
+  it('still has a fake Search once Commune has cleared every trait', () => {
+    const game = engineWith(4, 'witch')
+    const [v1] = villagerIds(game)
+    advanceTo(game, 'day')
+    while (game.dayOptions().commune) {
+      game.submitDay(v1, { action: 'commune' })
+      advanceTo(game, 'day', game.round + 1)
+    }
+    expect(game.submitDay(v1, { action: 'search' })).toBeNull()
+    expect(game.usePower(game.monsterSeatId)).toBeNull()
+    const { trait } = eventsNamed(game.endPhase(), 'you:result')[0]
+    expect(monsterHas(game, trait)).toBe(false)
+  })
+
   it('fakes a Commune: the public trait is one the Monster does have', () => {
     for (let seed = 1; seed < 40; seed += 1) {
       const { game, events } = dayWithPower('witch', 'commune', seed)

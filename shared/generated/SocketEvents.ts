@@ -249,7 +249,7 @@ export interface YouRejoined {
 /**
  * Server to all, event `day:options`. Sent when Day starts: what is on today's group
  * ballot. Candle is always on it; Search is off the day after the village's action was
- * Search.
+ * Search. Commune is off once it has no traits left to reveal.
  */
 export interface DayOptions {
     commune: boolean;
@@ -277,7 +277,8 @@ export interface DayResult {
      */
     searcherId?: string;
     /**
-     * Commune only, when not blocked: a trait the Monster does not have.
+     * Commune only, when not blocked: a trait a living Villager wears and the Monster does not,
+     * never shown by an earlier Commune (the Witch's fake looks the same).
      */
     trait?: Trait;
 }
@@ -288,7 +289,8 @@ export interface DayResult {
 export type Action = "search" | "commune" | "candle" | "none";
 
 /**
- * Commune only, when not blocked: a trait the Monster does not have.
+ * Commune only, when not blocked: a trait a living Villager wears and the Monster does not,
+ * never shown by an earlier Commune (the Witch's fake looks the same).
  *
  * One costume trait, used in Search and Commune results.
  */

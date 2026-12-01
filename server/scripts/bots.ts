@@ -103,6 +103,8 @@ class Bot {
   seats: PublicSeat[] = []
   powerUsed = false
   lastCandle?: string
+  // Today's ballot, from day:options (or you:rejoined, after a drop).
+  dayOptions = { search: true, commune: true }
   dropped = false
   private actTimer?: NodeJS.Timeout
 
@@ -121,7 +123,10 @@ class Bot {
       this.seatId = seatId
       this.rejoinToken = rejoinToken
     })
-    this.socket.on('you:rejoined', () => log(name, 'rejoined my seat'))
+    this.socket.on('you:rejoined', ({ dayOptions }: { dayOptions?: Bot['dayOptions'] | null }) => {
+      if (dayOptions) this.dayOptions = dayOptions
+      log(name, 'rejoined my seat')
+    })
     this.socket.on('you:role', ({ role, monsterType }: { role: Bot['role']; monsterType?: Bot['monsterType'] }) => {
       this.role = role
       this.monsterType = monsterType
@@ -129,6 +134,9 @@ class Bot {
     })
     this.socket.on('room:state', (state: RoomState) => {
       this.seats = state.seats
+    })
+    this.socket.on('day:options', (options: { search: boolean; commune: boolean }) => {
+      this.dayOptions = options
     })
     this.socket.on('phase:start', (phase: PhaseStart) => this.onPhase(phase))
     this.socket.on('you:result', (result: { action: string; trait?: { slot: string; option: string } | null; candleBlocked?: boolean }) => {
@@ -198,7 +206,9 @@ class Bot {
       }
       // A candle can't protect the same player two nights in a row.
       const candleTargets = others.filter((id) => id !== this.lastCandle)
-      const action = pick(candleTargets.length > 0 ? (['search', 'commune', 'candle'] as const) : (['search', 'commune'] as const))
+      const actions = (['search', 'commune', 'candle'] as const).filter((a) => (a === 'candle' ? candleTargets.length > 0 : this.dayOptions[a]))
+      if (actions.length === 0) return
+      const action = pick(actions)
       if (action === 'candle') {
         const targetId = pick(candleTargets)
         this.lastCandle = targetId

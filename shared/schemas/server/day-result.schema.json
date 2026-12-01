@@ -26,7 +26,7 @@
       "$ref": "../common.schema.json#/definitions/SeatId"
     },
     "trait": {
-      "description": "Commune only, when not blocked: a trait the Monster does not have.",
+      "description": "Commune only, when not blocked: a trait a living Villager wears and the Monster does not, never shown by an earlier Commune (the Witch's fake looks the same).",
       "$ref": "../common.schema.json#/definitions/Trait"
     }
   },
