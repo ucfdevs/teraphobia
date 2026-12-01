@@ -90,15 +90,24 @@
 }
 
 .host-qr-box {
+  /* Big enough to scan from across the room. Scanners need a blank border 4 squares wide, and this QR is 25 across. */
+  --qr-size: clamp(180px, 22vw, 340px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.75rem;
+  padding: calc(var(--qr-size) * 4 / 25);
   border-radius: 10px;
   background: #ffffff;
 }
 
+.host-qr-box svg {
+  width: var(--qr-size);
+  height: var(--qr-size);
+}
+
+/* As wide as the game screens, so the code and the QR fit side by side. */
 .host-lobby {
+  max-width: 1100px;
   text-align: center;
 }
 
