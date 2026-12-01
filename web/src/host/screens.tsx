@@ -4,6 +4,8 @@
 
 import { useEffect, useState } from 'react';
 import QRCode from 'react-qr-code';
+import { getAvatarById } from '../lib/avatars';
+
 import type {
   Costume,
   DayProgress,
@@ -114,14 +116,34 @@ export function Lobby({ room, onKick, onStart }: { room: RoomState; onKick(seatI
         <p className="host-muted">Waiting for players...</p>
       ) : (
         <ul className="host-players">
-          {room.seats.map((seat) => (
-            <li key={seat.seatId} className="host-player">
-              <span>{seat.displayName}{!seat.connected && <span className="host-muted"> (away)</span>}</span>
-              <button type="button" className="btn-link" onClick={() => onKick(seat.seatId)} aria-label={`Kick ${seat.displayName}`}>
-                Kick
-              </button>
-            </li>
-          ))}
+          {room.seats.map((seat) => {
+            const avatar = getAvatarById(seat.avatarId);
+            return (
+              <li key={seat.seatId} className="host-player">
+                <span className="host-player-identity">
+                  <span
+                    className={`host-player-avatar${avatar ? '' : ' is-guest'}`}
+                    aria-hidden="true"
+                    title={avatar ? avatar.label : 'Guest'}
+                  >
+                    {avatar ? avatar.badge : '👤'}
+                  </span>
+                  <span>
+                    {seat.displayName}
+                    {!seat.connected && <span className="host-muted"> (away)</span>}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="btn-link"
+                  onClick={() => onKick(seat.seatId)}
+                  aria-label={`Kick ${seat.displayName}`}
+                >
+                  Kick
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -276,11 +298,13 @@ function SeatRoster({ seats }: { seats: PublicSeat[] }) {
   );
 }
 
-const SLOT_LABELS: Record<Trait['slot'], string> = {
-  hat: 'Hat',
-  mask: 'Mask',
-  item: 'Held item',
-};
+// "skull-mask" reads as "Skull Mask" on the shared screen.
+function formatTraitOption(option: string): string {
+  return option
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
 
 export function DayResultBanner({
   room,

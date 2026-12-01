@@ -96,11 +96,53 @@ jobs:
       - name: Run checks
         run: npm run check
 
-  deploy-web:
-    name: Deploy web
+  deploy-server:
+    name: Deploy server
     # Only ship after every check passes on a push to main (never on PRs).
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [server, web, shared]
+    runs-on: ubuntu-latest
+    # Deploys queue instead of cancelling: killing the SSH session mid-install would leave the Droplet
+    # half-updated. A newer push still replaces any deploy that hasn't started yet.
+    concurrency:
+      group: deploy-server
+      cancel-in-progress: false
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Pulls this exact commit on the Droplet, builds it, restarts pm2, and waits for the server to log
+      # the same commit (#126). The script refuses a checkout with local changes.
+      - name: Deploy and restart
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SERVER_DIR: ${{ vars.DEPLOY_SERVER_DIR }}
+        run: |
+          if [ -z "$DEPLOY_SERVER_DIR" ]; then
+            echo "::error::Set the DEPLOY_SERVER_DIR repository variable to the repo checkout on the Droplet."
+            exit 1
+          fi
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash -s -- $(printf %q "$GITHUB_SHA") $(printf %q "$DEPLOY_SERVER_DIR")" < server/scripts/deploy.sh
+
+  deploy-web:
+    name: Deploy web
+    # Only ship after every check passes on a push to main (never on PRs), and only once the server runs
+    # the same commit, so the web never gets ahead of the server (#126).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [server, web, shared, deploy-server]
     runs-on: ubuntu-latest
     # Don't let two deploys race each other; the newer push wins.
     concurrency:
