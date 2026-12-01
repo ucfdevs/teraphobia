@@ -26,6 +26,11 @@ struct Profile: Decodable {
         avatarId.flatMap(AvatarID.init) ?? .villagerLantern
     }
 
+    // Compared with the saved id, not the avatar shown: a new account shows the Lantern Keeper before it's saved.
+    func needsSave(_ picked: AvatarID) -> Bool {
+        picked.rawValue != avatarId
+    }
+
     // The server says "password" and "google"; players know them as these.
     var signInMethod: String {
         signInMethods.map { $0 == "google" ? "Google" : "Email and password" }.joined(separator: ", ")

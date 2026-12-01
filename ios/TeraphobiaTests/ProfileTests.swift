@@ -26,6 +26,18 @@ struct ProfileTests {
         #expect(try profile(avatarId: avatarId, signInMethods: ["password"]).avatar == .villagerLantern)
     }
 
+    // Profile shows the Lantern Keeper before one is saved. Tapping it has to save it, or the lobby shows the Stranger (#114).
+    @Test(arguments: [nil, "crown"])
+    func pickingTheLanternKeeperSavesIt(avatarId: String?) throws {
+        #expect(try profile(avatarId: avatarId, signInMethods: ["password"]).needsSave(.villagerLantern))
+    }
+
+    @Test func onlyADifferentAvatarNeedsSaving() throws {
+        let saved = try profile(avatarId: "villager-lantern", signInMethods: ["password"])
+        #expect(!saved.needsSave(.villagerLantern))
+        #expect(saved.needsSave(.monsterWitch))
+    }
+
     // Villagers first, then Monsters, in the web's order and with its names.
     @Test func avatarsMatchTheWebPicker() {
         #expect(AvatarID.allCases.map(\.rawValue) == ["villager-lantern", "villager-scholar", "villager-watchman", "villager-herbalist",
