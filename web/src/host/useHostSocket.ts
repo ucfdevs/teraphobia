@@ -43,6 +43,7 @@ export interface HostGame {
   kick(seatId: string): void;
   start(): void;
   skipPhase(): void;
+  endGame(): void;
   clearError(): void;
 }
 
@@ -145,6 +146,7 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
       setCanSkip(false);
       socketRef.current?.emit('phase:skip', {});
     },
+    endGame: () => socketRef.current?.emit('game:end', {}),
     clearError: () => setError(null),
   };
 }

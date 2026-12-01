@@ -134,6 +134,7 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         if (now - at >= REJOIN_TOKEN_TTL_MS) abandonedSeats.delete(seatId)
       }
       for (const { seatId } of room.seats) abandonedSeats.set(seatId, { over, at: now })
+      hostSockets.delete(room.code)
       // iOS builds from before #117 can't read this game:over and would stay on their game screen.
       // Closing their socket sends them back to Join. Newer builds have already left by then.
       io.in(channel(room.code)).disconnectSockets(true)
@@ -251,6 +252,15 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       if (!room.runner.skipPhase()) {
         return sendError(socket, 'wrong_phase', 'The current phase cannot be skipped', 'phase:skip')
       }
+    })
+
+    onEvent(socket, 'game:end', () => {
+      const tooEarlyOrLate = () => sendError(socket, 'wrong_phase', 'The game is over or has not started', 'game:end')
+      // A finished game's room is already gone, so hostRoom would tell its host not_host.
+      if (data.role === 'host' && data.code && !getRoom(data.code)) return tooEarlyOrLate()
+      const room = hostRoom(socket, data, 'game:end')
+      if (!room) return
+      if (!room.runner?.endGame()) tooEarlyOrLate()
     })
 
     socket.on('disconnect', () => {

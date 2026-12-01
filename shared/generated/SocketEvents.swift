@@ -5,6 +5,7 @@
 // To parse the JSON, add this file to your project and do:
 //
 //   let daySubmit = try DaySubmit(json)
+//   let gameEnd = try GameEnd(json)
 //   let nightSubmit = try NightSubmit(json)
 //   let phaseSkip = try PhaseSkip(json)
 //   let powerUse = try PowerUse(json)
@@ -97,6 +98,54 @@ public enum DayAction: String, Codable, Equatable {
     case candle = "candle"
     case commune = "commune"
     case search = "search"
+}
+
+//
+// Hashable or Equatable:
+// The compiler will not be able to synthesize the implementation of Hashable or Equatable
+// for types that require the use of JSONAny, nor will the implementation of Hashable be
+// synthesized for types that have collections (such as arrays or dictionaries).
+
+/// Client to server, event `game:end`. Host only. Ends a running game early, in any phase,
+/// with no winner.
+// MARK: - GameEnd
+public struct GameEnd: Codable, Equatable {
+
+    public init() {
+    }
+}
+
+// MARK: GameEnd convenience initializers and mutators
+
+public extension GameEnd {
+    init(data: Data) throws {
+        self = try newJSONDecoder().decode(GameEnd.self, from: data)
+    }
+
+    init(_ json: String, using encoding: String.Encoding = .utf8) throws {
+        guard let data = json.data(using: encoding) else {
+            throw NSError(domain: "JSONDecoding", code: 0, userInfo: nil)
+        }
+        try self.init(data: data)
+    }
+
+    init(fromURL url: URL) throws {
+        try self.init(data: try Data(contentsOf: url))
+    }
+
+    func with(
+    ) -> GameEnd {
+        return GameEnd(
+        )
+    }
+
+    func jsonData() throws -> Data {
+        return try newJSONEncoder().encode(self)
+    }
+
+    func jsonString(encoding: String.Encoding = .utf8) throws -> String? {
+        return String(data: try self.jsonData(), encoding: encoding)
+    }
 }
 
 //
@@ -646,7 +695,7 @@ public struct GameOver: Codable, Equatable {
     public let hunches: [Hunch]
     public let monster: Monster
     public let rounds: Int
-    /// Null when the game was abandoned: the host screen never came back, so nobody won.
+    /// Null when the game was abandoned: its host ended or left it, so nobody won.
     public let winner: Winner?
 
     public init(endReason: EndReason, hunches: [Hunch], monster: Monster, rounds: Int, winner: Winner?) {

@@ -26,7 +26,7 @@ struct SavedSeatTests {
         #expect(RoomClient.savedSeat() == nil)
     }
 
-    // In the game, reconnecting to it, or reopening the app: the host never came back, so it's back to Join (#117).
+    // In the game, reconnecting to it, or reopening the app: the host ended or left it, so it's back to Join (#117).
     @Test(arguments: [(true, false), (true, true), (false, true)])
     func abandonedGameGoesBackToJoinAndSaysWhy(joined: Bool, reconnecting: Bool) {
         RoomClient.saveSeat(seat)
@@ -38,7 +38,7 @@ struct SavedSeatTests {
         #expect(!client.joined)
         #expect(!client.reconnecting)
         #expect(client.gameOver == nil)
-        #expect(client.roomError == "The host left, so the game ended")
+        #expect(client.roomError == "The host ended or left the game")
         #expect(RoomClient.savedSeat() == nil)
     }
 

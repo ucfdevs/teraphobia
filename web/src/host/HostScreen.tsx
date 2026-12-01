@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Preset } from '../../../shared/generated/SocketEvents';
 import { useHostSocket } from './useHostSocket';
 import SkipButton from '../components/SkipButton';
+import EndGameButton from './EndGameButton';
 import {
   CreateRoom,
   DayScreen,
@@ -171,6 +172,9 @@ function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
           {error.message}
           <button type="button" className="btn-link" onClick={clearError} aria-label="Dismiss">×</button>
         </div>
+      )}
+      {room?.status === 'playing' && !game.gameOver && !lostRoom && (
+        <EndGameButton onEnd={game.endGame} disabled={!game.connected} />
       )}
       {screen}
       {phase && phase.phase !== 'night' && room?.status === 'playing' && !game.gameOver && !lostRoom && (
