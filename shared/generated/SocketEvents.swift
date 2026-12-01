@@ -1249,7 +1249,7 @@ public extension YouRejoined {
 
 /// Server to all, event `day:options`. Sent when Day starts: what is on today's group
 /// ballot. Candle is always on it; Search is off the day after the village's action was
-/// Search.
+/// Search. Commune is off once it has no traits left to reveal.
 // MARK: - DayOptions
 public struct DayOptions: Codable, Equatable {
     public let commune: Bool
@@ -1320,7 +1320,8 @@ public struct DayResult: Codable, Equatable {
     public let round: Int
     /// Search only, when not blocked: the Villager who searched.
     public let searcherID: String?
-    /// Commune only, when not blocked: a trait the Monster does not have.
+    /// Commune only, when not blocked: a trait a living Villager wears and the Monster does not,
+    /// never shown by an earlier Commune (the Witch's fake looks the same).
     public let trait: Trait?
 
     public enum CodingKeys: String, CodingKey {
@@ -1395,7 +1396,8 @@ public enum Action: String, Codable, Equatable {
 // for types that require the use of JSONAny, nor will the implementation of Hashable be
 // synthesized for types that have collections (such as arrays or dictionaries).
 
-/// Commune only, when not blocked: a trait the Monster does not have.
+/// Commune only, when not blocked: a trait a living Villager wears and the Monster does not,
+/// never shown by an earlier Commune (the Witch's fake looks the same).
 ///
 /// One costume trait, used in Search and Commune results.
 // MARK: - Trait

@@ -20,10 +20,10 @@ struct ClueTextTests {
         #expect(ClueText(result: item, round: 2).text == "The dead whisper: the Monster doesn't carry the umbrella.")
     }
 
-    // Exact PRD wording: a blocked or capped result must read the same as a real empty one (FR-11).
+    // A blocked or capped result must read the same as a real empty one (FR-11).
     @Test(arguments: [
         (DayAction.search, nil as Bool?, "You found nothing."),
-        (.commune, nil, "The dead are silent."),
+        (.commune, nil, "You found nothing."),
         (.candle, false, "Your candle burns for tonight."),
         (.candle, true, "The Monster blocked your candle."),
     ])

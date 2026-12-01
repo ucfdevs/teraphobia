@@ -1,4 +1,4 @@
-import { deal, OPTIONS, SLOTS } from './deal.js'
+import { deal, SLOTS } from './deal.js'
 import type { Costume, MonsterType, Slot } from './deal.js'
 import { nextPhase } from './phases.js'
 import type { Phase } from './phases.js'
@@ -81,7 +81,7 @@ export interface DayOutcome {
   blocked: boolean
   // Search only: who searched (they got the trait privately).
   searcherId?: string
-  // Commune only: a trait the Monster does not have (or the Witch's fake).
+  // Commune only: a trait a living Villager wears and the Monster doesn't (or the Witch's fake).
   trait?: Trait
 }
 
@@ -107,8 +107,6 @@ export class GameEngine {
   round = 1
   // Every Villager hunch, for game over.
   readonly hunches: Hunch[] = []
-  // Who died in the last Night.
-  lastNightDeaths: string[] = []
   // This Night's picks; the last submit counts.
   private victimIds: string[] = []
   private suspects = new Map<string, string>()
@@ -122,6 +120,8 @@ export class GameEngine {
   lastProtected: string | null = null
   // The last round whose action was Search (blocked or not): no Search the next day.
   private lastSearchRound = 0
+  // Every option a Commune has shown, so none is shown twice. Option ids are unique across slots.
+  private communed = new Set<string>()
   // The latest `day:result`, for rejoins.
   lastDayOutcome: DayOutcome | null = null
   // Every private Search result each player has received, oldest first (for rejoins).
@@ -259,7 +259,7 @@ export class GameEngine {
   dayOptions(): DayOptions {
     const cooldown = this.rules.searchCooldown ?? true
     const searchedYesterday = cooldown && this.lastSearchRound > 0 && this.lastSearchRound === this.round - 1
-    return { round: this.round, search: !searchedYesterday, commune: true }
+    return { round: this.round, search: !searchedYesterday, commune: this.communePool().length > 0 }
   }
 
   // Every living player votes, the Monster included, so all phones behave the same.
@@ -267,6 +267,7 @@ export class GameEngine {
     const player = this.actor(seatId, 'day')
     if ('code' in player) return player
     if (submit.action === 'search' && !this.dayOptions().search) return reject('not_allowed', 'Search isn’t on the ballot the day after a Search')
+    if (submit.action === 'commune' && !this.dayOptions().commune) return reject('not_allowed', 'Commune has no traits left to reveal')
     if (submit.action === 'candle') {
       const target = submit.targetId
       if (!target || !this.alive(target)) return reject('invalid_target', 'Pick a living player to protect')
@@ -330,7 +331,6 @@ export class GameEngine {
     for (const id of deadIds) this.takeOut(id, 'dead')
     for (const [seatId, suspectId] of this.suspects) this.hunches.push({ seatId, round: this.round, suspectId })
 
-    this.lastNightDeaths = deadIds
     this.victimIds = []
     this.suspects.clear()
     this.protectedTonight.clear()
@@ -342,11 +342,27 @@ export class GameEngine {
     return { slot, option: this.player(this.monsterSeatId)!.costume[slot] }
   }
 
-  // One of the 9 traits the Monster does not have.
-  private notMonsterTrait(): Trait {
-    const slot = pick(this.rng, SLOTS)
-    const monsterOption = this.player(this.monsterSeatId)!.costume[slot]
-    return { slot, option: pick(this.rng, OPTIONS[slot].filter((o) => o !== monsterOption)) }
+  // Every trait a living Villager wears and the Monster doesn't. Never empty during Day: costumes are unique,
+  // so any living Villager differs from the Monster somewhere.
+  private innocentTraits(): Trait[] {
+    const monster = this.player(this.monsterSeatId)!.costume
+    const villagers = this.livingPlayers().filter((p) => p.role === 'villager')
+    return SLOTS.flatMap((slot) => {
+      const worn = new Set(villagers.map((p) => p.costume[slot]))
+      return [...worn].filter((option) => option !== monster[slot]).map((option) => ({ slot, option }))
+    })
+  }
+
+  // What Commune can still reveal.
+  private communePool(): Trait[] {
+    return this.innocentTraits().filter((t) => !this.communed.has(t.option))
+  }
+
+  // The Witch's fake Search. A trait Commune already cleared would contradict it in public, so those are a
+  // last resort.
+  private fakeSearchTrait(): Trait {
+    const unrevealed = this.communePool()
+    return pick(this.rng, unrevealed.length > 0 ? unrevealed : this.innocentTraits())
   }
 
   // The option with the most votes; ties are broken at random. Undefined when there are none.
@@ -379,14 +395,15 @@ export class GameEngine {
         // One Villager who voted Search, or any living Villager if none did.
         const voters = ballots.filter(([id, b]) => b.action === 'search' && this.player(id)!.role === 'villager').map(([id]) => id)
         const searcherId = pick(this.rng, voters.length > 0 ? voters : this.livingPlayers().filter((p) => p.role === 'villager').map((p) => p.seatId))
-        const result: SearchResult = { round, action: 'search', trait: faked ? this.notMonsterTrait() : this.monsterTrait() }
+        const result: SearchResult = { round, action: 'search', trait: faked ? this.fakeSearchTrait() : this.monsterTrait() }
         this.results.set(searcherId, [...(this.results.get(searcherId) ?? []), result])
         outcome.searcherId = searcherId
         events.push({ to: { seatId: searcherId }, event: 'you:result', payload: result })
       }
     } else if (action === 'commune' && !blocked) {
       // The Witch names one of her own traits as one the Monster lacks.
-      outcome.trait = faked ? this.monsterTrait() : this.notMonsterTrait()
+      outcome.trait = faked ? this.monsterTrait() : pick(this.rng, this.communePool())
+      this.communed.add(outcome.trait.option)
     } else if (action === 'candle' && !blocked) {
       protectedId = this.plurality(ballots.filter(([, b]) => b.action === 'candle').map(([, b]) => b.targetId!)) ?? null
       if (protectedId) this.protectedTonight.add(protectedId)

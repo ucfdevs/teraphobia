@@ -68,7 +68,7 @@ One Monster hides among 3 to 7 Villagers; the game loops Night, Morning, Day, Di
 | Monster | Odds | Once-per-game power | How it stays hidden |
 | --- | --- | --- | --- |
 | Vampire | 40% | During Day, blocks the village's action for that day | Not hidden: everyone sees "The Monster blocked today's action", and only the Vampire can block. A blocked Candle protects nobody. On a day with no action, the power is kept |
-| Witch | 40% | During Day, fakes the village's clue for that day | On a Search day the searcher gets a trait she does not wear; on a Commune day the screen shows one of her own traits as one the Monster lacks. Both look exactly like real clues. On a Candle day or a day with no action, the power is kept |
+| Witch | 40% | During Day, fakes the village's clue for that day | On a Search day the searcher gets a trait she does not wear but a living Villager does, and that Commune hasn't revealed (unless none are left); on a Commune day the screen shows one of her own traits as one the Monster lacks. Both look exactly like real clues. On a Candle day or a day with no action, the power is kept |
 | Werewolf | 20%, 6+ players | At Night, kills two players; never on Night 1 | Not hidden: a double kill reveals the Werewolf (accepted) |
 
 ### The round
@@ -79,7 +79,7 @@ See [One round (sequence)](diagrams/sequence-round.png). Timers shown are the No
 2. **Morning (7s).** The shared screen reveals who died, or "Everyone survived the night" if a candle saved them. All deaths look the same.
 3. **Day (20s).** Every living player, the Monster included, votes on one action for the whole village. When the timer ends, the action with the most votes happens once. Ties are broken at random, and if nobody votes, nothing happens. The shared screen shows how many have voted, never who voted for what.
     - **Search the crime scene:** one random Villager who voted Search (or any living Villager, if only the Monster did) privately learns one random trait the Monster wears (repeats allowed). The shared screen names the searcher but not the trait. Search is off the ballot the day after a Search, blocked or not.
-    - **Commune with the dead:** the shared screen shows one random trait the Monster does not wear (9 possible, repeats allowed), so everyone learns it.
+    - **Commune with the dead:** the shared screen shows one random trait that a living Villager wears and the Monster does not, so everyone learns it. No trait is shown twice. Commune is off the ballot when no such trait is left. It doesn't matter whether anyone died last night.
     - **Light a candle:** each Candle voter also picks a player to protect, and the most-picked player (ties broken at random) is safe from tonight's kill. The same player can't be protected two nights in a row. The shared screen says a candle was lit but never who it protects.
 4. The Monster votes on the Day ballot like everyone else, so every phone looks the same. The Vampire's and Witch's power sits inside the private role card, which opens when its owner holds it for half a second.
 5. **Discussion and vote (65s: 45 talk, 20 vote).** Players talk out loud and share or lie about their clues. Each living player votes for a player or Skip on their phone. Votes are secret while open; then the shared screen shows who voted for whom. A player is banished only with more votes than any other option, Skip included. A tie banishes nobody.
@@ -250,7 +250,7 @@ MongoDB stores accounts and finished games only; a live game lives in server mem
 | `games` | `_id`, `roomCode`, `hostUserId`, `preset`, `startedAt`, `endedAt`, `playerCount`, `monsterType`, `winner` (villagers, monster), `endReason` (banished, outnumbered, forfeit), `rounds` | One document per finished game. Abandoned games are not saved |
 | `gamePlayers` | `_id`, `gameId`, `userId?`, `displayName`, `costume { hat, mask, item }`, `role` (villager, monster), `outcome` (won, lost), `diedRound?`, `nightHunches [playerId]` | Guests are saved with no `userId`. History queries use an index on `userId` |
 
-**In memory only (live game):** room code, seats and rejoin tokens, phase and timer, costumes, Monster seat and type, power used or pending, Day ballots, last Search round, candle targets, votes. A server restart ends live games; that is accepted for v1.
+**In memory only (live game):** room code, seats and rejoin tokens, phase and timer, costumes, Monster seat and type, power used or pending, Day ballots, last Search round, revealed Commune traits, candle targets, votes. A server restart ends live games; that is accepted for v1.
 
 ## REST API and socket events
 

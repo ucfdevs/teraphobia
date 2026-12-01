@@ -10,8 +10,7 @@ struct ClueText {
         guard let trait = result.trait else {
             // Same words for a blocked or capped result as for a real empty one, so nothing gives the Monster away.
             switch result.action {
-            case .search: return "You found nothing."
-            case .commune: return "The dead are silent."
+            case .search, .commune: return "You found nothing."
             case .candle: return result.candleBlocked == true ? "The Monster blocked your candle." : "Your candle burns for tonight."
             }
         }
