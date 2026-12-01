@@ -81,7 +81,7 @@ struct ProfileView: View {
             ForEach(AvatarID.allCases) { avatar in
                 let selected = avatar == profile.avatar
                 Button {
-                    guard !selected else { return }
+                    guard profile.needsSave(avatar) else { return }
                     Task { await save(["avatarId": avatar.rawValue]) }
                 } label: {
                     VStack(spacing: 4) {
