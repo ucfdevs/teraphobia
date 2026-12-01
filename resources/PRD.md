@@ -165,6 +165,8 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 
 **FR-13 End of game.** The shared screen reveals the Monster, its type, the winner, and each player's night hunches. The result is saved to every signed-in player's history.
 
+**FR-13a End game early.** Once a game starts, the shared screen has an End game button at the top right, in every phase. It asks the host to confirm first. The server then ends the game as abandoned, as in FR-14: nobody wins, nothing is saved, and the code is freed. Only the host can do this, and the shared screen says the host ended the game.
+
 ### Disconnects
 
 **FR-14 Rejoin.**
@@ -287,6 +289,7 @@ Every event is defined once in `shared/` JSON Schema; quicktype generates the Ty
 | Client to server | `room:join` | code, displayName, rejoinToken? |
 | Client to server | `room:kick` (host) | seatId |
 | Client to server | `room:start` (host) | none |
+| Client to server | `game:end` (host) | none |
 | Client to server | `night:submit` | victimIds, or suspectId for Villagers |
 | Client to server | `day:submit` | action (search, commune, candle), targetId for Candle |
 | Client to server | `power:use` (Vampire or Witch) | none |

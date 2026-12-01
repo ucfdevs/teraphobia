@@ -18,6 +18,13 @@ export interface DaySubmit {
 export type DayAction = "search" | "commune" | "candle";
 
 /**
+ * Client to server, event `game:end`. Host only. Ends a running game early, in any phase,
+ * with no winner.
+ */
+export interface GameEnd {
+}
+
+/**
  * Client to server, event `night:submit`. The Monster picks victims; a Villager names who
  * they suspect. The server checks the sender's role, so both shapes use the same event.
  *

@@ -86,6 +86,14 @@ export class GameRunner {
     return true
   }
 
+  // The host ended the game early. Unlike a skip, this works in any phase.
+  endGame() {
+    if (this.game.over) return false
+    this.stop()
+    this.abandon()
+    return true
+  }
+
   send(events: Outbound[]) {
     for (const { to, event, payload } of events) {
       if (to === 'room') this.ctx.toRoom(this.room, event as ServerEvent, payload)
