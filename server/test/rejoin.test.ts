@@ -1,8 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seededRandom } from '../src/game/random.js'
 import { NORMAL_DURATIONS_MS as MS } from '../src/game/phases.js'
 import { signAccessToken } from '../src/lib/session.js'
+import { Game } from '../src/models/game.js'
+import { GamePlayer } from '../src/models/gamePlayer.js'
+import { User } from '../src/models/user.js'
 import { clearRooms, createRoom, getRoom } from '../src/rooms/store.js'
+import { HOST_AWAY_LIMIT_MS } from '../src/sockets/gameRunner.js'
 import { signRejoinToken } from '../src/sockets/rejoin.js'
 import { createUser } from './helpers.js'
 import { ManualClock, startGame, startSocketServer } from './socketHelpers.js'
@@ -188,8 +192,8 @@ describe('host pause', () => {
     game.host.close()
     await game.phones[0].next('room:state', (s) => !s.hostConnected)
 
-    // The server keeps running, but Night doesn't end.
-    clock.advance(5 * 60_000)
+    // The server keeps running, but Night doesn't end. This is the last moment the host can come back.
+    clock.advance(5 * 60_000 - 1)
     await game.phones[0].flush()
     expect(game.phones[0].all('phase:start')).toHaveLength(1)
 
@@ -218,5 +222,121 @@ describe('host pause', () => {
     // Only the new tab gets it; phones keep their one phase:start for Night 1.
     await game.phones[0].flush()
     expect(game.phones[0].all('phase:start')).toHaveLength(1)
+  })
+})
+
+describe('abandoned game (#117)', () => {
+  async function dropHost(game: StartedGame, host = game.host) {
+    host.close()
+    await game.phones[0].next('room:state', (s) => !s.hostConnected)
+  }
+
+  it('ends the game 5 minutes after the host screen drops, and frees the code', async () => {
+    const game = await startGame(harness, hostRoom, 4)
+    clock.advance(10_000)
+    await dropHost(game)
+
+    clock.advance(5 * 60_000 - 1)
+    await game.phones[0].flush()
+    expect(game.phones[0].all('game:over')).toEqual([])
+    expect(getRoom(game.code)).toBeDefined()
+
+    clock.advance(1)
+    for (const phone of game.phones) {
+      expect(await phone.next('game:over')).toEqual({
+        winner: null,
+        endReason: 'abandoned',
+        rounds: 1,
+        monster: { seatId: game.seatOf(game.monster), monsterType: expect.any(String) },
+        hunches: [],
+      })
+      await phone.next('room:state', (s) => s.status === 'ended')
+      // Then the server lets the phone go, which is what gets an iOS build that can't read `abandoned` back to Join.
+      await phone.next('disconnect')
+      expect(phone.log.at(-1)).toEqual({ event: 'disconnect', payload: null })
+    }
+    expect(getRoom(game.code)).toBeUndefined()
+    expect(clock.pending()).toBe(0)
+
+    // Too late: a host who comes back now is told the room is gone.
+    const host = await harness.connect({ token: signAccessToken(HOST_ID) })
+    expect(await host.next('error')).toMatchObject({ code: 'room_not_found' })
+  })
+
+  it('tells a phone that was offline why its game ended', async () => {
+    const game = await startGame(harness, hostRoom, 4)
+    const [away, online] = game.phones
+    const token = await tokenOf(away)
+    await dropAndWait(game, away)
+    game.host.close()
+    await online.next('room:state', (s) => !s.hostConnected)
+    clock.advance(HOST_AWAY_LIMIT_MS)
+    const over = await online.next('game:over')
+
+    const back = await harness.connect()
+    back.emit('room:join', { code: game.code, displayName: 'Anything', rejoinToken: token })
+    await back.next('error')
+    // The error still follows, for iOS builds that can't read `abandoned`.
+    expect(back.log).toEqual([
+      { event: 'game:over', payload: over },
+      { event: 'error', payload: expect.objectContaining({ code: 'room_not_found', event: 'room:join' }) },
+    ])
+    expect(over).toMatchObject({ winner: null, endReason: 'abandoned' })
+  })
+
+  it('tells only the players of the abandoned game', async () => {
+    const game = await startGame(harness, hostRoom, 4)
+    await dropHost(game)
+    clock.advance(HOST_AWAY_LIMIT_MS)
+    await game.phones[0].next('game:over')
+
+    // No token, a made-up one, and one for a seat that was never in this game.
+    for (const rejoinToken of [undefined, 'garbage', signRejoinToken(game.code, 's_unknown')]) {
+      const phone = await harness.connect()
+      phone.emit('room:join', { code: game.code, displayName: 'Stranger', rejoinToken })
+      expect(await phone.next('error')).toMatchObject({ code: 'room_not_found' })
+      expect(phone.all('game:over')).toEqual([])
+    }
+  })
+
+  it('gives a host who returned a full 5 minutes the next time it drops', async () => {
+    const game = await startGame(harness, hostRoom, 4)
+    await dropHost(game)
+    clock.advance(HOST_AWAY_LIMIT_MS - 1)
+    const host = await harness.connect({ token: signAccessToken(HOST_ID) })
+    await host.next('phase:start')
+
+    // The first countdown is gone: passing its end changes nothing.
+    clock.advance(1)
+    await game.phones[0].flush()
+    expect(game.phones[0].all('game:over')).toEqual([])
+
+    await dropHost(game, host)
+    clock.advance(HOST_AWAY_LIMIT_MS - 1)
+    await game.phones[0].flush()
+    expect(game.phones[0].all('game:over')).toEqual([])
+    clock.advance(1)
+    expect(await game.phones[0].next('game:over')).toMatchObject({ endReason: 'abandoned' })
+  })
+
+  it('saves no history or stats', async () => {
+    // A save starts in the same tick as game:over, so a call to create is the earliest sign of one.
+    const create = vi.spyOn(Game, 'create')
+    try {
+      const user = await createUser()
+      const game = await startGame(harness, hostRoom, 4)
+      getRoom(game.code)!.seats[0].userId = user.id
+      await dropHost(game)
+      clock.advance(HOST_AWAY_LIMIT_MS)
+      await game.phones[0].next('game:over')
+
+      expect(create).not.toHaveBeenCalled()
+      // Only this game's: an earlier test's background save can still land here.
+      expect(await Game.countDocuments({ roomCode: game.code })).toBe(0)
+      expect(await GamePlayer.countDocuments({ userId: user.id })).toBe(0)
+      expect((await User.findById(user.id))!.stats.gamesPlayed).toBe(0)
+    } finally {
+      create.mockRestore()
+    }
   })
 })

@@ -9,7 +9,8 @@ import { User } from '../models/user.js'
 
 type MonsterType = 'vampire' | 'witch' | 'werewolf'
 
-// The `game:over` payload, as in shared/schemas/server/game-over.schema.json.
+// The `game:over` payload of a game someone won, as in shared/schemas/server/game-over.schema.json.
+// Abandoned games have no winner and are never saved, so they don't fit this type.
 export interface GameOverPayload {
   winner: 'villagers' | 'monster'
   endReason: 'banished' | 'outnumbered' | 'forfeit'

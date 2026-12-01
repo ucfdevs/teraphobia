@@ -553,12 +553,18 @@ const END_REASONS = {
   banished: 'The Monster was banished.',
   outnumbered: 'Only one Villager was left.',
   forfeit: 'The Monster left the game.',
+  abandoned: 'The host screen was away for too long.',
+} as const;
+
+const WINNER_TITLES = {
+  villagers: 'The Villagers win!',
+  monster: 'The Monster wins!',
 } as const;
 
 export function GameOverScreen({ room, result, onPlayAgain }: { room: RoomState; result: GameOver; onPlayAgain(): void }) {
   return (
     <section className="host-stage" aria-labelledby="over-title">
-      <h2 id="over-title" className="host-title">{result.winner === 'villagers' ? 'The Villagers win!' : 'The Monster wins!'}</h2>
+      <h2 id="over-title" className="host-title">{result.winner ? WINNER_TITLES[result.winner] : 'Nobody wins'}</h2>
       <p className="host-reveal">
         The Monster was <strong>{nameOf(room, result.monster.seatId)}</strong>, a {result.monster.monsterType}.
       </p>
@@ -587,6 +593,19 @@ export function PausedOverlay() {
     <div className="host-paused" role="alert">
       <h2 className="host-title">Paused</h2>
       <p>The host screen lost its connection. Timers are paused and will pick up where they stopped.</p>
+      <p>If it's away for 5 minutes, the game ends.</p>
     </div>
+  );
+}
+
+// Shown when the host screen reconnects and its room no longer exists. The game may have been abandoned (#117),
+// but a server restart closes rooms too, even in the lobby, so this doesn't say why.
+export function RoomGoneScreen({ onNewRoom }: { onNewRoom(): void }) {
+  return (
+    <section className="host-stage" aria-labelledby="gone-title" role="alert">
+      <h2 id="gone-title" className="host-title">This room has closed</h2>
+      <p className="host-muted">Create a new room to keep playing.</p>
+      <button type="button" className="btn-primary host-start" onClick={onNewRoom}>New room</button>
+    </section>
   );
 }

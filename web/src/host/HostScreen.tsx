@@ -14,6 +14,7 @@ import {
   MorningScreen,
   NightScreen,
   PausedOverlay,
+  RoomGoneScreen,
   VoteRevealScreen,
 } from './screens';
 import './host.css';
@@ -119,11 +120,14 @@ interface LiveRoomProps {
 
 function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
   const game = useHostSocket(getToken);
-  const { room, phase, error, clearError } = game;
+  const { room, phase, roomGone, error, clearError } = game;
+  // The server no longer has this room. A finished game keeps its Game over screen.
+  const lostRoom = roomGone && !game.gameOver;
 
   useEffect(() => {
-    if (error?.code === 'room_not_found') onNoRoom?.();
-  }, [error, onNoRoom]);
+    // Only when there was never a room here. Losing one shows RoomGoneScreen instead.
+    if (roomGone && !room) onNoRoom?.();
+  }, [roomGone, room, onNoRoom]);
 
   // Errors fade after a few seconds; most are one-off refusals like "needs 4 players".
   useEffect(() => {
@@ -137,7 +141,9 @@ function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
   const revealing = game.vote && game.showingVote ? game.vote : null;
 
   let screen;
-  if (!room) {
+  if (lostRoom && (room || !onNoRoom)) {
+    screen = <RoomGoneScreen onNewRoom={() => onPlayAgain(room?.preset ?? 'normal')} />;
+  } else if (!room) {
     screen = <p className="host-lead" role="status">Connecting to the game server...</p>;
   } else if (revealing && game.gameOver) {
     screen = <VoteRevealScreen room={room} vote={revealing} />;
@@ -167,12 +173,12 @@ function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
         </div>
       )}
       {screen}
-      {phase && phase.phase !== 'night' && room?.status === 'playing' && !game.gameOver && (
+      {phase && phase.phase !== 'night' && room?.status === 'playing' && !game.gameOver && !lostRoom && (
         <div className="host-skip-action">
           <SkipButton onSkip={game.skipPhase} disabled={!game.connected} />
         </div>
       )}
-      {!game.connected && room?.status === 'playing' && !game.gameOver && <PausedOverlay />}
+      {!game.connected && room?.status === 'playing' && !game.gameOver && !lostRoom && <PausedOverlay />}
     </div>
   );
 }

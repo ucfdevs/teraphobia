@@ -5,6 +5,7 @@ import type { Server as HttpServer } from 'node:http'
 import { Server } from 'socket.io'
 import type { Socket } from 'socket.io'
 import { GameEngine } from '../game/engine.js'
+import type { GameOver } from '../game/engine.js'
 import { secureRandom } from '../game/random.js'
 import type { Rng } from '../game/random.js'
 import { presetAvatar } from '../lib/avatars.js'
@@ -18,7 +19,7 @@ import { emitEvent, onEvent, rejectUnknownEvents, sendError } from './events.js'
 import { GameRunner } from './gameRunner.js'
 import type { RunnerContext } from './gameRunner.js'
 import { registerPlay } from './play.js'
-import { signRejoinToken, verifyRejoinToken } from './rejoin.js'
+import { REJOIN_TOKEN_TTL_MS, signRejoinToken, verifyRejoinToken } from './rejoin.js'
 
 // What the server remembers about each connection.
 interface SocketData {
@@ -109,20 +110,34 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
   // and an old host tab closing doesn't mark a newer one as gone.
   const seatSockets = new Map<string, Socket>()
   const hostSockets = new Map<string, Socket>()
+  // Each seat of an abandoned game, so a phone that was offline when it ended still learns why (#117).
+  // Kept as long as a rejoin token lasts. A server restart forgets them, like the rooms.
+  const abandonedSeats = new Map<string, { over: GameOver; at: number }>()
 
   function broadcast(room: Room) {
     emitEvent(io.to(channel(room.code)), 'room:state', roomState(room))
   }
 
   // How game runners reach the room and each seat's phone.
+  const clock = options.clock ?? realClock
   const runnerContext: RunnerContext = {
-    clock: options.clock ?? realClock,
+    clock,
     toRoom: (room, event, payload) => emitEvent(io.to(channel(room.code)), event, payload),
     toSeat: (_room, seatId, event, payload) => {
       const phone = seatSockets.get(seatId)
       if (phone) emitEvent(phone, event, payload)
     },
     broadcastState: (room) => broadcast(room),
+    afterAbandon: (room, over) => {
+      const now = clock.now()
+      for (const [seatId, { at }] of abandonedSeats) {
+        if (now - at >= REJOIN_TOKEN_TTL_MS) abandonedSeats.delete(seatId)
+      }
+      for (const { seatId } of room.seats) abandonedSeats.set(seatId, { over, at: now })
+      // iOS builds from before #117 can't read this game:over and would stay on their game screen.
+      // Closing their socket sends them back to Join. Newer builds have already left by then.
+      io.in(channel(room.code)).disconnectSockets(true)
+    },
   }
 
   // A bad token is refused before connecting, so the host screen sees connect_error instead of joining as a phone.
@@ -152,12 +167,16 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
 
     onEvent<RoomJoin>(socket, 'room:join', ({ code, displayName, rejoinToken }) => {
       if (data.role) return sendError(socket, 'not_allowed', 'Already in a room', 'room:join')
+      const claim = rejoinToken === undefined ? null : verifyRejoinToken(rejoinToken)
+      // The usual error still follows, because iOS builds from before #117 can't read this game:over.
+      const abandoned = claim ? abandonedSeats.get(claim.seatId) : undefined
+      if (abandoned) emitEvent(socket, 'game:over', abandoned.over)
+
       const room = getRoom(code)
       if (!room) return sendError(socket, 'room_not_found', 'No room with that code', 'room:join')
 
       // Back to an existing seat, even after Start: guests by rejoin token, signed-in players by account.
       if (rejoinToken !== undefined) {
-        const claim = verifyRejoinToken(rejoinToken)
         const seat = claim?.code === room.code ? room.seats.find((s) => s.seatId === claim.seatId) : undefined
         if (!seat) return sendError(socket, 'invalid_rejoin_token', 'That seat is no longer yours', 'room:join')
         return takeSeat(socket, data, room, seat, true)
