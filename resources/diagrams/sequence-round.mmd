@@ -6,7 +6,7 @@ sequenceDiagram
     participant W as Host screen (web)
     participant DB as MongoDB
 
-    Note over M,W: Night (30s)
+    Note over M,W: Night (20s)
     S->>W: phase:start night, endsAt
     S->>M: phase:start night
     S->>V: phase:start night
@@ -14,13 +14,13 @@ sequenceDiagram
     V->>S: night:submit suspectId
     Note over V,W: timer ends: apply candles, resolve the kill
 
-    Note over M,W: Morning (10s)
+    Note over M,W: Morning (7s)
     S->>W: morning:reveal deadIds or none
     S->>M: morning:reveal
     S->>V: morning:reveal (dead players see Out)
     Note over S,W: win check
 
-    Note over M,W: Day vote (30s)
+    Note over M,W: Day vote (20s)
     S->>W: phase:start day, endsAt + day:options
     S->>V: phase:start day + day:options
     S->>M: phase:start day + day:options
@@ -37,7 +37,7 @@ sequenceDiagram
     S->>V: you:result (Search clue, searcher only)
     S->>M: you:power (is the power used?)
 
-    Note over M,W: Discussion (60s), then vote (30s)
+    Note over M,W: Discussion (45s), then vote (20s)
     S->>W: phase:start discussion, endsAt
     S->>M: phase:start discussion
     S->>V: phase:start discussion

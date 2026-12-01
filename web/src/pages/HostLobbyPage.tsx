@@ -14,9 +14,9 @@ interface HostLobbyPageProps {
 }
 
 const PRESETS: { name: GamePreset; description: string }[] = [
-    { name: 'Quick', description: 'About 1.5 minutes a round' },
-    { name: 'Normal', description: 'About 2.5 minutes a round' },
-    { name: 'Relaxed', description: 'About 4 minutes a round' },
+    { name: 'Quick', description: 'About 1.25 minutes a round' },
+    { name: 'Normal', description: 'About 2 minutes a round' },
+    { name: 'Relaxed', description: 'About 3 minutes a round' },
 ]
 
 export default function HostLobbyPage({ onCreateLobby, onBack }: HostLobbyPageProps) {

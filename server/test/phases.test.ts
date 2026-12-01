@@ -11,12 +11,12 @@ const HOST_ID = '64b000000000000000000001'
 
 describe('phase durations', () => {
   it('uses the Normal timers', () => {
-    expect(PHASES.map((p) => phaseDurationMs(p, 'normal'))).toEqual([30_000, 10_000, 30_000, 60_000, 30_000])
+    expect(PHASES.map((p) => phaseDurationMs(p, 'normal'))).toEqual([20_000, 7_000, 20_000, 45_000, 20_000])
   })
 
   it('scales Quick by 0.67 and Relaxed by 1.5', () => {
-    expect(PHASES.map((p) => phaseDurationMs(p, 'quick'))).toEqual([20_100, 6_700, 20_100, 40_200, 20_100])
-    expect(PHASES.map((p) => phaseDurationMs(p, 'relaxed'))).toEqual([45_000, 15_000, 45_000, 90_000, 45_000])
+    expect(PHASES.map((p) => phaseDurationMs(p, 'quick'))).toEqual([13_400, 4_690, 13_400, 30_150, 13_400])
+    expect(PHASES.map((p) => phaseDurationMs(p, 'relaxed'))).toEqual([30_000, 10_500, 30_000, 67_500, 30_000])
   })
 })
 
@@ -58,7 +58,7 @@ describe('server clock', () => {
   it('runs two full rounds in order on the Normal timers', async () => {
     const { host } = await startGame(harness, hostRoom(), 4)
     const first = host.all('phase:start')[0]
-    expect(first).toEqual({ phase: 'night', round: 1, endsAt: clock.time + 30_000, serverNow: clock.time })
+    expect(first).toEqual({ phase: 'night', round: 1, endsAt: clock.time + 20_000, serverNow: clock.time })
 
     const expected = [
       ['morning', 1], ['day', 1], ['discussion', 1], ['vote', 1],
@@ -83,13 +83,13 @@ describe('server clock', () => {
 
   it('gives every client the same endsAt', async () => {
     const { host, phones } = await startGame(harness, hostRoom(), 5)
-    clock.advance(30_000)
+    clock.advance(20_000)
     const starts = await Promise.all([host, ...phones].map((c) => c.next('phase:start', (p) => p.phase === 'morning')))
     expect(new Set(starts.map((s) => s.endsAt)).size).toBe(1)
-    expect(starts[0].endsAt).toBe(clock.time + 10_000)
+    expect(starts[0].endsAt).toBe(clock.time + 7_000)
   })
 
-  it.each([['quick', 20_100], ['relaxed', 45_000]] as const)('uses the %s timers', async (preset, nightMs) => {
+  it.each([['quick', 13_400], ['relaxed', 30_000]] as const)('uses the %s timers', async (preset, nightMs) => {
     const { host } = await startGame(harness, hostRoom(preset), 4)
     const night = host.all('phase:start')[0]
     expect(night.endsAt - night.serverNow).toBe(nightMs)

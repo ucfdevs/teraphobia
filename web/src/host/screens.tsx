@@ -48,9 +48,9 @@ export function Countdown({ endsAt, clockOffsetMs }: { endsAt: number; clockOffs
 }
 
 const PRESETS: { value: Preset; label: string; hint: string }[] = [
-  { value: 'quick', label: 'Quick', hint: 'About 1.5 minutes a round' },
-  { value: 'normal', label: 'Normal', hint: 'About 2.5 minutes a round' },
-  { value: 'relaxed', label: 'Relaxed', hint: 'About 4 minutes a round' },
+  { value: 'quick', label: 'Quick', hint: 'About 1.25 minutes a round' },
+  { value: 'normal', label: 'Normal', hint: 'About 2 minutes a round' },
+  { value: 'relaxed', label: 'Relaxed', hint: 'About 3 minutes a round' },
 ];
 
 export function CreateRoom({ initialPreset = 'normal', busy, error, onCreate, onExit }: {

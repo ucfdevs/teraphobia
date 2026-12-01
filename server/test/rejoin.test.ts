@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { seededRandom } from '../src/game/random.js'
+import { NORMAL_DURATIONS_MS as MS } from '../src/game/phases.js'
 import { signAccessToken } from '../src/lib/session.js'
 import { clearRooms, createRoom, getRoom } from '../src/rooms/store.js'
 import { signRejoinToken } from '../src/sockets/rejoin.js'
@@ -8,7 +9,7 @@ import { ManualClock, startGame, startSocketServer } from './socketHelpers.js'
 import type { SocketHarness, StartedGame, TestClient } from './socketHelpers.js'
 
 const HOST_ID = '64b000000000000000000001'
-const ROUND_MS = 30_000 + 10_000 + 30_000 + 60_000 + 30_000
+const ROUND_MS = MS.night + MS.morning + MS.day + MS.discussion + MS.vote
 
 let harness: SocketHarness
 let clock: ManualClock
@@ -52,10 +53,10 @@ describe('rejoin', () => {
     const game = await startGame(harness, hostRoom, 5)
     const [searcher] = game.villagers
     const token = await tokenOf(searcher)
-    clock.advance(40_000)
+    clock.advance(MS.night + MS.morning)
     await searcher.next('phase:start', (p) => p.phase === 'day')
     await searcher.send('day:submit', { action: 'search' })
-    clock.advance(30_000)
+    clock.advance(MS.day)
     const result = await searcher.next('you:result')
 
     await dropAndWait(game, searcher)
@@ -66,7 +67,7 @@ describe('rejoin', () => {
     const rejoined = await back.next('you:rejoined')
     expect(rejoined).toEqual({
       room: expect.objectContaining({ code: game.code, status: 'playing' }),
-      phase: { phase: 'discussion', round: 1, endsAt: clock.time + 55_000, serverNow: clock.time },
+      phase: { phase: 'discussion', round: 1, endsAt: clock.time + MS.discussion - 5_000, serverNow: clock.time },
       you: game.roles[game.phones.indexOf(searcher)],
       results: [result],
       lastCandleTargetId: null,
@@ -79,7 +80,7 @@ describe('rejoin', () => {
     expect(state.seats).toHaveLength(5)
 
     // And can play on from the same seat.
-    clock.advance(55_000)
+    clock.advance(MS.discussion - 5_000)
     await back.next('phase:start', (p) => p.phase === 'vote')
     await back.send('vote:submit', { targetId: null })
     expect(back.all('error').filter((e: { event: string }) => e.event === 'vote:submit')).toEqual([])
@@ -195,10 +196,10 @@ describe('host pause', () => {
     const host = await harness.connect({ token: signAccessToken(HOST_ID) })
     expect(await host.next('room:state')).toMatchObject({ hostConnected: true, status: 'playing' })
     const resumed = await game.phones[0].next('phase:start', (p) => p.serverNow === clock.time)
-    expect(resumed).toEqual({ phase: 'night', round: 1, endsAt: clock.time + 20_000, serverNow: clock.time })
+    expect(resumed).toEqual({ phase: 'night', round: 1, endsAt: clock.time + MS.night - 10_000, serverNow: clock.time })
     expect(await host.next('phase:start')).toEqual(resumed)
 
-    clock.advance(19_999)
+    clock.advance(MS.night - 10_000 - 1)
     await game.phones[0].flush()
     expect(game.phones[0].all('morning:reveal')).toEqual([])
     clock.advance(1)
@@ -212,7 +213,7 @@ describe('host pause', () => {
     // The old tab is still connected, so the timers never pause and resume() sends nothing.
     const tab = await harness.connect({ token: signAccessToken(HOST_ID) })
     expect(await tab.next('room:state')).toMatchObject({ hostConnected: true, status: 'playing' })
-    expect(await tab.next('phase:start')).toEqual({ phase: 'night', round: 1, endsAt: clock.time + 20_000, serverNow: clock.time })
+    expect(await tab.next('phase:start')).toEqual({ phase: 'night', round: 1, endsAt: clock.time + MS.night - 10_000, serverNow: clock.time })
 
     // Only the new tab gets it; phones keep their one phase:start for Night 1.
     await game.phones[0].flush()
