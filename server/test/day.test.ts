@@ -15,6 +15,10 @@ function monsterHas(game: GameEngine, trait: { slot: 'hat' | 'mask' | 'item'; op
   return game.player(game.monsterSeatId)!.costume[trait.slot] === trait.option
 }
 
+function wornByLivingVillager(game: GameEngine, trait: { slot: 'hat' | 'mask' | 'item'; option: string }) {
+  return villagerIds(game).some((id) => game.alive(id) && game.player(id)!.costume[trait.slot] === trait.option)
+}
+
 const dayResult = (events: Outbound[]) => eventsNamed(events, 'day:result')[0]
 const privateTo = (events: Outbound[], event: string) =>
   events.filter((e) => e.event === event).map((e) => ({ seatId: (e.to as { seatId: string }).seatId, payload: e.payload as any }))
@@ -162,6 +166,83 @@ describe('Commune', () => {
       expect(monsterHas(game, result.trait)).toBe(false)
       expect(eventsNamed(events, 'you:result')).toEqual([])
     }
+  })
+
+  it('always rules out a living Villager, and never repeats, over 1,000 seeded games (#105)', () => {
+    let communes = 0
+    let offDays = 0
+    for (let seed = 1; seed <= 1000; seed += 1) {
+      const game = new GameEngine(SEATS.slice(0, 4 + (seed % 5)), seededRandom(seed))
+      const shown = new Set<string>()
+      while (!game.over) {
+        // A death every other night, so traits leave play along the way.
+        const alive = villagerIds(game).filter((id) => game.alive(id))
+        if (game.round % 2 === 0) game.submitNight(game.monsterSeatId, { victimIds: [alive[0]] })
+        game.endPhase()
+        game.endPhase()
+        if (game.over) break
+
+        const voter = villagerIds(game).find((id) => game.alive(id))!
+        if (game.dayOptions().commune) {
+          expect(game.submitDay(voter, { action: 'commune' })).toBeNull()
+          const { trait } = dayResult(game.endPhase())
+          expect(monsterHas(game, trait)).toBe(false)
+          expect(wornByLivingVillager(game, trait)).toBe(true)
+          expect(shown).not.toContain(trait.option)
+          shown.add(trait.option)
+          communes += 1
+        } else {
+          offDays += 1
+          game.endPhase()
+        }
+        advanceTo(game, 'night', game.round + 1)
+      }
+    }
+    expect(communes).toBeGreaterThan(1000)
+    expect(offDays).toBeGreaterThan(0)
+  })
+
+  it('turns off once every trait is revealed, and refuses the ballot', () => {
+    const game = engineWith(4)
+    const [v1, v2] = villagerIds(game)
+    const monster = game.player(game.monsterSeatId)!.costume
+    const pool = new Set(
+      villagerIds(game).flatMap((id) => Object.values(game.player(id)!.costume)).filter((option) => !Object.values(monster).includes(option)),
+    )
+
+    const shown: string[] = []
+    for (let round = 1; round <= pool.size; round += 1) {
+      advanceTo(game, 'morning', round)
+      expect(eventsNamed(game.endPhase(), 'day:options')[0]).toMatchObject({ round, commune: true })
+      expect(game.submitDay(v1, { action: 'commune' })).toBeNull()
+      shown.push(dayResult(game.endPhase()).trait.option)
+    }
+    expect(shown).toHaveLength(pool.size)
+    expect(new Set(shown)).toEqual(pool)
+
+    advanceTo(game, 'morning', pool.size + 1)
+    expect(eventsNamed(game.endPhase(), 'day:options')[0]).toMatchObject({ commune: false })
+    expect(game.submitDay(v1, { action: 'commune' })).toMatchObject({ code: 'not_allowed' })
+    // The rest of the ballot still works.
+    expect(game.submitDay(v1, { action: 'candle', targetId: v2 })).toBeNull()
+  })
+
+  it('works on a day after a night with no deaths', () => {
+    const game = engineWith(5)
+    expect(eventsNamed(game.endPhase(), 'morning:reveal')).toEqual([{ round: 1, deadIds: [] }])
+    expect(eventsNamed(game.endPhase(), 'day:options')[0]).toMatchObject({ commune: true })
+    expect(game.submitDay(villagerIds(game)[0], { action: 'commune' })).toBeNull()
+    expect(dayResult(game.endPhase())).toEqual({ round: 1, action: 'commune', blocked: false, trait: expect.any(Object) })
+  })
+
+  it('a blocked Commune reveals nothing, so it uses up no trait', () => {
+    const blocked = engineWith(5, 'vampire')
+    const before = blocked['communePool']()
+    advanceTo(blocked, 'day')
+    blocked.submitDay(villagerIds(blocked)[0], { action: 'commune' })
+    blocked.usePower(blocked.monsterSeatId)
+    expect(dayResult(blocked.endPhase())).toEqual({ round: 1, action: 'commune', blocked: true })
+    expect(blocked['communePool']()).toEqual(before)
   })
 })
 

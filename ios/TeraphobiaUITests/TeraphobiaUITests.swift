@@ -57,6 +57,32 @@ final class TeraphobiaUITests: XCTestCase {
         XCTAssertTrue(join.isEnabled)
     }
 
+    // Scanning the join QR while signed out (#34): the code has to still be there after the Login page.
+    private func chooseGuestAndExpectCode(_ code: String, in app: XCUIApplication) throws {
+        let guest = app.buttons["Play as guest"]
+        // Signed in, the app skips Login, so this wouldn't test anything.
+        try XCTSkipUnless(guest.waitForExistence(timeout: 10), "Sign out on this Simulator first")
+        guest.tap()
+
+        let field = app.textFields["Room code"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, code)
+    }
+
+    func testJoinLinkThatOpensTheAppKeepsItsCodeThroughLogin() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.open(URL(string: "https://teraphobia.com/join/ABCD")!)
+        try chooseGuestAndExpectCode("ABCD", in: app)
+    }
+
+    func testJoinLinkOnLoginKeepsItsCode() throws {
+        let app = launch()
+        try XCTSkipUnless(app.buttons["Play as guest"].waitForExistence(timeout: 10), "Sign out on this Simulator first")
+        app.open(URL(string: "https://teraphobia.com/join/WXYZ")!)
+        try chooseGuestAndExpectCode("WXYZ", in: app)
+    }
+
     func testNightPickIsSelected() throws {
         let app = launch("night")
         XCTAssertTrue(app.navigationBars["Night 1"].waitForExistence(timeout: 5))

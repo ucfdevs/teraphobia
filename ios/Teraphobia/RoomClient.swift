@@ -158,10 +158,10 @@ final class RoomClient {
 
     // The server's game:over. Not private, so tests can end a game without a server.
     func endGame(_ over: GameOver?) {
-        // The host screen never came back (#117). Nobody won, so there's no win or lose screen: back to Join.
+        // The host ended or left the game (#117). Nobody won, so there's no win or lose screen: back to Join.
         // A phone that was offline, or closed, gets this when it tries to rejoin.
         if over?.endReason == .abandoned {
-            roomError = "The host left, so the game ended"
+            roomError = "The host ended or left the game"
             leave()
             return
         }
@@ -228,9 +228,16 @@ final class RoomClient {
         }
     }
 
-    private func connect(code: String, displayName: String, accessToken: String?) {
+    // Not private, so tests can check how it connects.
+    static func makeManager() -> SocketManager {
         // A dropped socket retries every 1 to 5 seconds (the default is 10 to 30) and rejoins with the token.
-        let manager = SocketManager(socketURL: Self.serverURL, config: [.reconnectWait(1), .reconnectWaitMax(5)])
+        // WebSocket only: after an unlock, a closed connection's leftover polling could break each new one, which
+        // kept phones on Reconnecting.
+        SocketManager(socketURL: serverURL, config: [.forceWebsockets(true), .reconnectWait(1), .reconnectWaitMax(5)])
+    }
+
+    private func connect(code: String, displayName: String, accessToken: String?) {
+        let manager = Self.makeManager()
         let socket = manager.defaultSocket
         self.manager = manager
 

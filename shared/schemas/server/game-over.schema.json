@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "winner": {
-      "description": "Null when the game was abandoned: the host screen never came back, so nobody won.",
+      "description": "Null when the game was abandoned: its host ended or left it, so nobody won.",
       "anyOf": [
         { "$ref": "../common.schema.json#/definitions/Winner" },
         { "type": "null" }

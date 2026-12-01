@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GameEnd",
+  "description": "Client to server, event `game:end`. Host only. Ends a running game early, in any phase, with no winner.",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

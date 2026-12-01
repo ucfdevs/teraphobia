@@ -279,6 +279,15 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       }
     })
 
+    onEvent(socket, 'game:end', () => {
+      const tooEarlyOrLate = () => sendError(socket, 'wrong_phase', 'The game is over or has not started', 'game:end')
+      // A finished game's room is already gone, so hostRoom would tell its host not_host.
+      if (data.role === 'host' && data.code && !getRoom(data.code)) return tooEarlyOrLate()
+      const room = hostRoom(socket, data, 'game:end')
+      if (!room) return
+      if (!room.runner?.endGame()) tooEarlyOrLate()
+    })
+
     socket.on('disconnect', () => {
       const room = data.code ? getRoom(data.code) : undefined
       if (!room) return

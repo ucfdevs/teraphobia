@@ -18,6 +18,10 @@ import type {
 // How long the vote reveal stays up. Night starts the moment Vote ends, so the reveal shows over its first seconds.
 const VOTE_REVEAL_MS = 8000;
 
+// Skip stays off this long into each phase. phase:start can arrive between the two clicks of a double-click, and
+// the second one would skip the new phase too.
+const SKIP_DELAY_MS = 1000;
+
 export interface HostGame {
   connected: boolean;
   room: RoomState | null;
@@ -33,10 +37,13 @@ export interface HostGame {
   gameOver: GameOver | null;
   // The server has no room for this host, and has closed the socket for good.
   roomGone: boolean;
+  // False for the first second of each phase, and from a skip until the next phase:start.
+  canSkip: boolean;
   error: ServerError | null;
   kick(seatId: string): void;
   start(): void;
   skipPhase(): void;
+  endGame(): void;
   clearError(): void;
 }
 
@@ -55,6 +62,7 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
   const [showingVote, setShowingVote] = useState(false);
   const [gameOver, setGameOver] = useState<GameOver | null>(null);
   const [roomGone, setRoomGone] = useState(false);
+  const [canSkip, setCanSkip] = useState(false);
   const [error, setError] = useState<ServerError | null>(null);
 
   useEffect(() => {
@@ -74,6 +82,7 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
     });
     socketRef.current = socket;
     let voteTimer: ReturnType<typeof setTimeout> | undefined;
+    let skipTimer: ReturnType<typeof setTimeout> | undefined;
 
     socket.on('connect', () => setConnected(true));
     socket.on('disconnect', () => setConnected(false));
@@ -82,6 +91,10 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
     socket.on("phase:start", (next: PhaseStart) => {
       setPhase(next);
       setClockOffsetMs(next.serverNow - Date.now());
+      // A reconnect gets a phase:start too, so a skip that was lost can be sent again.
+      setCanSkip(false);
+      clearTimeout(skipTimer);
+      skipTimer = setTimeout(() => setCanSkip(true), SKIP_DELAY_MS);
       if (next.phase === "day") {
         setDayProgress(null);
         setDayResult(null);
@@ -106,6 +119,7 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
 
     return () => {
       clearTimeout(voteTimer);
+      clearTimeout(skipTimer);
       socket.close();
       socketRef.current = null;
     };
@@ -123,10 +137,16 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
     showingVote,
     gameOver,
     roomGone,
+    canSkip,
     error,
     kick: (seatId) => socketRef.current?.emit('room:kick', { seatId }),
     start: () => socketRef.current?.emit('room:start', {}),
-    skipPhase: () => socketRef.current?.emit('phase:skip', {}),
+    skipPhase: () => {
+      if (!canSkip) return;
+      setCanSkip(false);
+      socketRef.current?.emit('phase:skip', {});
+    },
+    endGame: () => socketRef.current?.emit('game:end', {}),
     clearError: () => setError(null),
   };
 }

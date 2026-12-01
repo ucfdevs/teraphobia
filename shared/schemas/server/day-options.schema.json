@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "DayOptions",
-  "description": "Server to all, event `day:options`. Sent when Day starts: what is on today's group ballot. Candle is always on it; Search is off the day after the village's action was Search.",
+  "description": "Server to all, event `day:options`. Sent when Day starts: what is on today's group ballot. Candle is always on it; Search is off the day after the village's action was Search. Commune is off once it has no traits left to reveal.",
   "type": "object",
   "properties": {
     "round": {

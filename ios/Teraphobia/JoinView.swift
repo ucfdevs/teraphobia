@@ -33,13 +33,6 @@ struct JoinView: View {
                         MuteButton()
                     }
                 }
-                // Scanning the join QR lands here with the code filled in, so only the name is left to type.
-                .onOpenURL { url in
-                    if let code = JoinValidation.code(from: url) {
-                        roomCode = code
-                        nameFocused = true
-                    }
-                }
                 .navigationDestination(isPresented: $client.joined) {
                     GameView(client: client)
                 }
@@ -54,6 +47,14 @@ struct JoinView: View {
                         AccessibilityNotification.Announcement(roomError).post()
                     }
                 }
+            }
+        }
+        // Scanning the join QR fills in the code, so only the name is left to type. On the NavigationStack, so a
+        // signed-out player who lands on Login first still has the code when they get to Join.
+        .onOpenURL { url in
+            if let code = JoinValidation.code(from: url) {
+                roomCode = code
+                nameFocused = true
             }
         }
         // On the NavigationStack, not the Join content, so it runs once at launch and not every time a screen pops back.

@@ -31,7 +31,7 @@ struct GameOverView: View {
         case .outnumbered: "The Monster outnumbered the village."
         case .forfeit: "The Monster left the game."
         // RoomClient goes back to Join instead, so this screen never shows for one.
-        case .abandoned: "The host left the game."
+        case .abandoned: "The host ended or left the game."
         }
     }
 
