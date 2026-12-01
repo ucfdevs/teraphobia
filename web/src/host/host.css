@@ -234,6 +234,11 @@
   font-size: var(--text-lg);
 }
 
+.host-skip[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .host-countdown {
   font-family: var(--font-mono);
   font-size: clamp(3rem, 8vw, 6rem);
