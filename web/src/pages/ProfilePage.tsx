@@ -539,7 +539,10 @@ export default function ProfilePage({
                             {passwordErr && <div className="alert-error">{passwordErr}</div>}
                             {passwordMsg && <div className="alert-success">{passwordMsg}</div>}
 
-                            <form onSubmit={handleChangePassword} style={{ maxWidth: '420px' }}>
+                            <form
+                                onSubmit={handleChangePassword}
+                                style={{ maxWidth: '420px', margin: '0 auto', textAlign: 'left' }}
+                            >
                                 <div className="form-group">
                                     <label className="form-label" htmlFor="current-password">
                                         Current Password
@@ -581,7 +584,12 @@ export default function ProfilePage({
                                         required
                                     />
                                 </div>
-                                <button type="submit" className="btn-secondary" disabled={savingPassword}>
+                                <button
+                                    type="submit"
+                                    className="btn-secondary"
+                                    disabled={savingPassword}
+                                    style={{ width: '100%', marginTop: '0.25rem' }}
+                                >
                                     {savingPassword ? 'Updating...' : 'Update Password'}
                                 </button>
                             </form>

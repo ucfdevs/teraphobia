@@ -116,6 +116,7 @@ body {
 }
 
 .form-input,
+.form-select,
 .filter-select {
   width: 100%;
   padding: 0.75rem 0.875rem;
@@ -125,12 +126,33 @@ body {
   color: #ffffff;
   font-size: 0.95rem;
   outline: none;
-  transition: border-color 0.2s;
+  color-scheme: dark;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-select,
+.filter-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 16px;
+}
+
+.form-select option,
+.filter-select option {
+  background-color: #0b0e14;
+  color: #f8fafc;
 }
 
 .form-input:focus,
+.form-select:focus,
 .filter-select:focus {
   border-color: #b91c1c;
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.25);
 }
 
 .btn-primary {
