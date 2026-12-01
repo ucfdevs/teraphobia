@@ -4,6 +4,7 @@ import { NORMAL_DURATIONS_MS, PHASES, phaseDurationMs } from '../src/game/phases
 import { seededRandom } from '../src/game/random.js'
 import { signAccessToken } from '../src/lib/session.js'
 import { clearRooms, createRoom } from '../src/rooms/store.js'
+import { PRESET_HINTS } from '../../web/src/host/presetHints.js'
 import { ManualClock, startGame, startSocketServer } from './socketHelpers.js'
 import type { SocketHarness } from './socketHelpers.js'
 
@@ -17,6 +18,13 @@ describe('phase durations', () => {
   it('scales Quick by 0.67 and Relaxed by 1.5', () => {
     expect(PHASES.map((p) => phaseDurationMs(p, 'quick'))).toEqual([13_400, 4_690, 13_400, 30_150, 13_400])
     expect(PHASES.map((p) => phaseDurationMs(p, 'relaxed'))).toEqual([30_000, 10_500, 30_000, 67_500, 30_000])
+  })
+
+  // The host picks a preset by these hints. They're rounded, so each can be up to 10% off the real round.
+  it.each(['quick', 'normal', 'relaxed'] as const)('matches the %s hint on the Create room screen', (preset) => {
+    const roundMinutes = PHASES.reduce((total, phase) => total + phaseDurationMs(phase, preset), 0) / 60_000
+    const hintMinutes = Number(PRESET_HINTS[preset].match(/[\d.]+/)![0])
+    expect(Math.abs(hintMinutes - roundMinutes) / roundMinutes).toBeLessThan(0.1)
   })
 })
 

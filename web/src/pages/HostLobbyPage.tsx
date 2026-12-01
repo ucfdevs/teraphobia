@@ -2,6 +2,7 @@ import '../App.css'
 import './hostlobbypage.css'
 import { useState } from 'react'
 import logo from '../assets/logo.svg'
+import { PRESET_HINTS } from '../host/presetHints'
 
 export type GamePreset = 'Quick' | 'Normal' | 'Relaxed'
 
@@ -14,9 +15,9 @@ interface HostLobbyPageProps {
 }
 
 const PRESETS: { name: GamePreset; description: string }[] = [
-    { name: 'Quick', description: 'About 1.25 minutes a round' },
-    { name: 'Normal', description: 'About 2 minutes a round' },
-    { name: 'Relaxed', description: 'About 3 minutes a round' },
+    { name: 'Quick', description: PRESET_HINTS.quick },
+    { name: 'Normal', description: PRESET_HINTS.normal },
+    { name: 'Relaxed', description: PRESET_HINTS.relaxed },
 ]
 
 export default function HostLobbyPage({ onCreateLobby, onBack }: HostLobbyPageProps) {

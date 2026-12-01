@@ -18,8 +18,9 @@ export interface RunnerContext {
   afterAbandon(room: Room, over: GameOver): void
 }
 
-// A player away for this many full rounds is removed as if killed.
-export const ROUNDS_AWAY_LIMIT = 2
+// A player away for this many full rounds is removed as if killed. It went from 2 to 3 when #110 shortened the
+// rounds, so players still get about as long to rejoin.
+export const ROUNDS_AWAY_LIMIT = 3
 // A game paused this long without its host screen is abandoned (#117).
 export const HOST_AWAY_LIMIT_MS = 5 * 60_000
 

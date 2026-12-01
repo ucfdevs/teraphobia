@@ -139,15 +139,15 @@ describe('rejoin', () => {
   })
 })
 
-describe('2-round removal', () => {
-  it('removes a player gone for 2 full rounds as if killed', async () => {
+describe('3-round removal', () => {
+  it('removes a player gone for 3 full rounds as if killed', async () => {
     const game = await startGame(harness, hostRoom, 6)
     const [gone] = game.villagers
-    // Drops during round 1, so rounds 2 and 3 are the full rounds missed.
+    // Drops during round 1, so rounds 2, 3 and 4 are the full rounds missed.
     await dropAndWait(game, gone)
 
-    clock.advance(ROUND_MS * 2)
-    await game.host.next('phase:start', (p) => p.phase === 'night' && p.round === 3)
+    clock.advance(ROUND_MS * 3)
+    await game.host.next('phase:start', (p) => p.phase === 'night' && p.round === 4)
     expect(seatState(game, game.seatOf(gone))!.lifeStatus).toBe('alive')
 
     clock.advance(ROUND_MS)
@@ -155,8 +155,8 @@ describe('2-round removal', () => {
       s.seats.some((seat: { seatId: string; lifeStatus: string }) => seat.seatId === game.seatOf(gone) && seat.lifeStatus === 'dead'),
     )
     expect(state.status).toBe('playing')
-    await game.host.next('phase:start', (p) => p.phase === 'night' && p.round === 4)
-    expect(seatState(game, game.seatOf(gone))).toMatchObject({ lifeStatus: 'dead', diedRound: 4 })
+    await game.host.next('phase:start', (p) => p.phase === 'night' && p.round === 5)
+    expect(seatState(game, game.seatOf(gone))).toMatchObject({ lifeStatus: 'dead', diedRound: 5 })
   })
 
   it('a reconnect resets the count', async () => {
@@ -164,23 +164,24 @@ describe('2-round removal', () => {
     const [gone] = game.villagers
     const token = await tokenOf(gone)
     await dropAndWait(game, gone)
-    clock.advance(ROUND_MS * 2)
+    clock.advance(ROUND_MS * 3)
     const back = await harness.connect()
     back.emit('room:join', { code: game.code, displayName: 'x', rejoinToken: token })
     await back.next('you:rejoined')
     back.close()
     await game.host.next('room:state', (s) => s.seats.some((seat: { connected: boolean }) => !seat.connected))
+    // Without the reconnect, this is when the player would be removed.
     clock.advance(ROUND_MS)
-    await game.host.next('phase:start', (p) => p.phase === 'night' && p.round === 4)
+    await game.host.next('phase:start', (p) => p.phase === 'night' && p.round === 5)
     expect(seatState(game, game.seatOf(gone))!.lifeStatus).toBe('alive')
   })
 
   it('a missing Monster forfeits', async () => {
     const game = await startGame(harness, hostRoom, 5)
     await dropAndWait(game, game.monster)
-    clock.advance(ROUND_MS * 3)
+    clock.advance(ROUND_MS * 4)
     const over = await game.host.next('game:over')
-    expect(over).toMatchObject({ winner: 'villagers', endReason: 'forfeit', rounds: 4, monster: { seatId: game.seatOf(game.monster) } })
+    expect(over).toMatchObject({ winner: 'villagers', endReason: 'forfeit', rounds: 5, monster: { seatId: game.seatOf(game.monster) } })
     expect(getRoom(game.code)).toBeUndefined()
   })
 })

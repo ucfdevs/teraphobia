@@ -72,7 +72,7 @@
       "enum": ["vampire", "witch", "werewolf"]
     },
     "LifeStatus": {
-      "description": "Public status. A player removed for disconnecting 2 rounds shows as dead.",
+      "description": "Public status. A player removed for disconnecting 3 rounds shows as dead.",
       "type": "string",
       "enum": ["alive", "dead", "banished"]
     },

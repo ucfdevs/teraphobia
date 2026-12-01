@@ -1860,7 +1860,7 @@ public enum MaskOption: String, Codable, Equatable {
     case skullMask = "skull-mask"
 }
 
-/// Public status. A player removed for disconnecting 2 rounds shows as dead.
+/// Public status. A player removed for disconnecting 3 rounds shows as dead.
 public enum LifeStatus: String, Codable, Equatable {
     case alive = "alive"
     case banished = "banished"

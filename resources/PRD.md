@@ -86,7 +86,7 @@ See [One round (sequence)](diagrams/sequence-round.png). Timers shown are the No
 
 ### Winning
 
-- Villagers win when the Monster is banished, or by forfeit if the Monster disconnects for 2 full rounds.
+- Villagers win when the Monster is banished, or by forfeit if the Monster disconnects for 3 full rounds.
 - The Monster wins when Monsters equal Villagers (one Villager left alive).
 - Win is checked after each Morning reveal and after each vote. There is no round cap.
 - Dead and banished players are fully out: no actions, no votes, no hidden info.
@@ -171,7 +171,7 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 
 - A player who drops rejoins the same seat: guests through a device rejoin token, signed-in players through their account.
 - A missed phase counts as no action; a missed vote counts as Skip.
-- A player gone for 2 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
+- A player gone for 3 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
 - If the host screen drops, the game keeps running on the server, timers pause, and they resume when the host reopens the room.
 - If the host screen is away for 5 minutes, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
 
@@ -341,7 +341,7 @@ The game engine is pure TypeScript with no I/O, so most rules are tested fast an
 | Unit: REST | Vitest + Supertest, in-memory MongoDB | At least one test per endpoint (rubric), plus error cases for auth |
 | Socket integration | Vitest + socket.io-client | Join, start, a full scripted game, secrecy (no client receives another player's private data) |
 | E2E web | Playwright, multiple browser contexts | Host plus 4 to 8 simulated players: full game to each win condition, kick, room lock, vote reveal |
-| Reconnect | Playwright + socket client | Player drop and rejoin, Monster gone 2 rounds (forfeit), host screen drop pauses timers, host gone 5 minutes (abandoned) |
+| Reconnect | Playwright + socket client | Player drop and rejoin, Monster gone 3 rounds (forfeit), host screen drop pauses timers, host gone 5 minutes (abandoned) |
 | iOS | XCTest + XCUITest (Xcode Cloud) | Join flow, each phase screen, reconnect banner, decoding of generated types |
 | Balance | Node script with bot strategies | Thousands of games per player count; flags any count where one side wins under 40% or over 60% |
 | Lighthouse | Lighthouse CI | 95+ performance and accessibility, desktop and mobile |

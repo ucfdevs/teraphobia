@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'react-qr-code';
 import { getAvatarById } from '../lib/avatars';
+import { PRESET_HINTS } from './presetHints';
 
 import type {
   Costume,
@@ -48,9 +49,9 @@ export function Countdown({ endsAt, clockOffsetMs }: { endsAt: number; clockOffs
 }
 
 const PRESETS: { value: Preset; label: string; hint: string }[] = [
-  { value: 'quick', label: 'Quick', hint: 'About 1.25 minutes a round' },
-  { value: 'normal', label: 'Normal', hint: 'About 2 minutes a round' },
-  { value: 'relaxed', label: 'Relaxed', hint: 'About 3 minutes a round' },
+  { value: 'quick', label: 'Quick', hint: PRESET_HINTS.quick },
+  { value: 'normal', label: 'Normal', hint: PRESET_HINTS.normal },
+  { value: 'relaxed', label: 'Relaxed', hint: PRESET_HINTS.relaxed },
 ];
 
 export function CreateRoom({ initialPreset = 'normal', busy, error, onCreate, onExit }: {
@@ -168,16 +169,20 @@ function PhaseHeader({ title, phase, clockOffsetMs }: { title: string; phase: Ph
 }
 
 // Night starts the moment Vote ends, so the vote reveal shows here as a panel (#108). The title and countdown stay
-// visible while the Monster is already choosing.
+// visible while the Monster is already choosing, and the instruction goes above the panel, so a long list of votes
+// can't push it off the screen while players should be picking.
 export function NightScreen({ phase, clockOffsetMs, reveal }: {
   phase: PhaseStart;
   clockOffsetMs: number;
   reveal?: { room: RoomState; vote: VoteReveal } | null;
 }) {
+  const instruction = <p className="host-lead">Everyone, look at your phone. The Monster is choosing a victim...</p>;
+
   return (
     <section className="host-stage host-night" aria-labelledby="phase-title">
       <PhaseHeader title="Night falls on the manor" phase={phase} clockOffsetMs={clockOffsetMs} />
 
+      {reveal && instruction}
       {reveal ? (
         <VoteRevealPanel room={reveal.room} vote={reveal.vote} />
       ) : (
@@ -197,8 +202,7 @@ export function NightScreen({ phase, clockOffsetMs, reveal }: {
           </svg>
         </div>
       )}
-
-      <p className="host-lead">Everyone, look at your phone. The Monster is choosing a victim...</p>
+      {!reveal && instruction}
     </section>
   );
 }
