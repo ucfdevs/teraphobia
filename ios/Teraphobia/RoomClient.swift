@@ -170,6 +170,16 @@ final class RoomClient {
         Self.clearSeat()
     }
 
+    // The room is gone before this phone's game started, such as when its host screen stayed away. True when
+    // that's what the error means. A phone that was offline when it closed gets the error when it tries to rejoin.
+    // Not private, so tests can close a lobby without a server.
+    func closeLobby(_ error: ServerError?) -> Bool {
+        guard joined, you == nil, error?.code == .roomNotFound else { return false }
+        roomError = "The room closed"
+        leave()
+        return true
+    }
+
     func emit(_ event: String, _ value: some Encodable) {
         manager?.defaultSocket.emit(event, Self.payload(value))
     }
@@ -320,6 +330,7 @@ final class RoomClient {
         socket.on("error") { [weak self] data, _ in
             guard let self else { return }
             let serverError = Self.decode(ServerError.self, data)
+            if closeLobby(serverError) { return }
             // Failed retries arrive here as plain strings and are ignored. A refused rejoin ends the session.
             if reconnecting {
                 guard serverError != nil else { return }

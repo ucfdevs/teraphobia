@@ -11,7 +11,18 @@ import type { Rng } from '../game/random.js'
 import { presetAvatar } from '../lib/avatars.js'
 import { verifyAccessToken } from '../lib/session.js'
 import { User } from '../models/user.js'
-import { addSeat, findRoomByHost, getRoom, MAX_PLAYERS, MIN_PLAYERS, nameTaken, removeSeat } from '../rooms/store.js'
+import {
+  addSeat,
+  deleteRoom,
+  findRoomByHost,
+  getRoom,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  nameTaken,
+  onRoomCreated,
+  onRoomReplaced,
+  removeSeat,
+} from '../rooms/store.js'
 import type { Room, Seat } from '../rooms/store.js'
 import { realClock } from './clock.js'
 import type { Clock } from './clock.js'
@@ -20,6 +31,10 @@ import { GameRunner } from './gameRunner.js'
 import type { RunnerContext } from './gameRunner.js'
 import { registerPlay } from './play.js'
 import { REJOIN_TOKEN_TTL_MS, signRejoinToken, verifyRejoinToken } from './rejoin.js'
+
+// A lobby this long without its host screen closes. Longer than mid-game (HOST_AWAY_LIMIT_MS), because a host
+// laptop can sleep while players are still arriving.
+export const LOBBY_HOST_AWAY_LIMIT_MS = 30 * 60_000
 
 // What the server remembers about each connection.
 interface SocketData {
@@ -141,6 +156,14 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     },
   }
 
+  // A new room has no host screen yet, so its countdown starts right away.
+  onRoomCreated(waitForHost)
+  // A host has one room at a time, so a new one ends the old one's lobby or game.
+  onRoomReplaced((room) => {
+    if (room.runner) room.runner.abandon()
+    else closeLobby(room)
+  })
+
   // A bad token is refused before connecting, so the host screen sees connect_error instead of joining as a phone.
   io.use(async (socket, next) => {
     const token: unknown = socket.handshake.auth?.token
@@ -224,6 +247,8 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       if (room.seats.length < MIN_PLAYERS) {
         return sendError(socket, 'not_enough_players', `At least ${MIN_PLAYERS} players are needed to start`, 'room:start')
       }
+      // From here the runner handles a missing host screen.
+      room.cancelHostWait?.()
       // Closes the code to new phones, deals costumes, and picks the Monster.
       room.startedAt = new Date()
       room.game = new GameEngine(room.seats.map((seat) => seat.seatId), random)
@@ -272,7 +297,9 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         hostSockets.delete(room.code)
         room.hostConnected = false
         // The game keeps running on the server, but its timers wait for the host screen.
-        room.runner?.pause()
+        // A lobby starts counting down to closing.
+        if (room.runner) room.runner.pause()
+        else waitForHost(room)
       } else if (data.role === 'player' && data.seatId) {
         seatSockets.delete(data.seatId)
         // Before Start a phone that leaves frees its seat. After Start the seat stays for rejoining (#29).
@@ -289,6 +316,33 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     })
   })
 
+  // Closes the lobby unless its host screen connects in time.
+  function waitForHost(room: Room) {
+    room.cancelHostWait?.()
+    const timer = clock.setTimeout(() => closeLobby(room), LOBBY_HOST_AWAY_LIMIT_MS)
+    room.cancelHostWait = () => {
+      clock.clearTimeout(timer)
+      room.cancelHostWait = undefined
+    }
+  }
+
+  // Its host screen stayed away, or its host created another room. An old host tab still in it is closed too,
+  // so it can't reconnect by itself and take over the new room.
+  function closeLobby(room: Room) {
+    // Deleted first, so the disconnect handlers find no room and do nothing more.
+    deleteRoom(room.code)
+    hostSockets.delete(room.code)
+    for (const { seatId } of room.seats) seatSockets.delete(seatId)
+    try {
+      sendError(io.to(channel(room.code)), 'room_not_found', 'This room has closed')
+      // iOS builds that don't act on that error go back to Join when their socket closes.
+      io.in(channel(room.code)).disconnectSockets(true)
+    } catch (err) {
+      // This can run from a timer, so a throw would crash the server and every live game with it.
+      console.error(`Lobby ${room.code} could not be closed`, err)
+    }
+  }
+
   // The host screen joins its own room as the screen, not a seat.
   function connectHost(socket: Socket, data: SocketData) {
     const room = findRoomByHost(data.userId!)
@@ -302,6 +356,7 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     hostSockets.set(room.code, socket)
     previous?.disconnect(true)
     Object.assign(data, { role: 'host', code: room.code })
+    room.cancelHostWait?.()
     room.hostConnected = true
     socket.join(channel(room.code))
     broadcast(room)

@@ -115,12 +115,13 @@ export class GameRunner {
     this.timer = this.ctx.clock.setTimeout(fn, ms)
   }
 
-  private abandon() {
-    this.timer = undefined
+  // The host screen stayed away, or its host created another room.
+  abandon() {
+    this.stop()
     try {
       this.run(() => this.game.abandon())
     } catch (err) {
-      // From a timer too, so it can't be allowed to throw (see endPhase).
+      // Can run from a timer too, so it can't be allowed to throw (see endPhase).
       console.error(`Game in room ${this.room.code} could not be abandoned`, err)
     }
   }
