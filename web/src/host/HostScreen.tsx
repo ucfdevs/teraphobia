@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Preset } from '../../../shared/generated/SocketEvents';
 import { useHostSocket } from './useHostSocket';
+import SkipButton from '../components/SkipButton';
 import {
   CreateRoom,
   DayScreen,
@@ -134,6 +135,11 @@ function LiveRoom({ getToken, onPlayAgain }: { getToken(): Promise<string>; onPl
         </div>
       )}
       {screen}
+      {phase && phase.phase !== 'night' && room?.status === 'playing' && !game.gameOver && (
+        <div className="host-skip-action">
+          <SkipButton onSkip={game.skipPhase} disabled={!game.connected} />
+        </div>
+      )}
       {!game.connected && room?.status === 'playing' && !game.gameOver && <PausedOverlay />}
     </div>
   );

@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PhaseSkip",
+  "description": "Client to server, event `phase:skip`. Host only. Ends the current phase early, except Night.",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
