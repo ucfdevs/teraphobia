@@ -132,11 +132,15 @@ function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
     return () => clearTimeout(timer);
   }, [error, clearError]);
 
+  // vote:reveal arrives just before Night's phase:start, so the reveal waits for Night and shows inside it (#108).
+  // Only a vote that ends the game gets the reveal as its own screen, before Game over.
+  const revealing = game.vote && game.showingVote ? game.vote : null;
+
   let screen;
   if (!room) {
     screen = <p className="host-lead" role="status">Connecting to the game server...</p>;
-  } else if (game.vote && game.showingVote) {
-    screen = <VoteRevealScreen room={room} vote={game.vote} />;
+  } else if (revealing && game.gameOver) {
+    screen = <VoteRevealScreen room={room} vote={revealing} />;
   } else if (game.gameOver) {
     screen = <GameOverScreen room={room} result={game.gameOver} onPlayAgain={() => onPlayAgain(room.preset)} />;
   } else if (room.status === 'lobby') {
@@ -145,7 +149,7 @@ function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
     // A reconnecting host gets room:state just before the current phase:start; don't flash the Lobby's Start.
     screen = <p className="host-lead" role="status">Rejoining the game...</p>;
   } else if (phase.phase === 'night') {
-    screen = <NightScreen phase={phase} clockOffsetMs={game.clockOffsetMs} />;
+    screen = <NightScreen phase={phase} clockOffsetMs={game.clockOffsetMs} reveal={revealing && { room, vote: revealing }} />;
   } else if (phase.phase === 'morning') {
     screen = <MorningScreen room={room} phase={phase} morning={game.morning} clockOffsetMs={game.clockOffsetMs} />;
   } else if (phase.phase === 'day') {

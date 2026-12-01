@@ -167,26 +167,36 @@ function PhaseHeader({ title, phase, clockOffsetMs }: { title: string; phase: Ph
   );
 }
 
-export function NightScreen({ phase, clockOffsetMs }: { phase: PhaseStart; clockOffsetMs: number }) {
+// Night starts the moment Vote ends, so the vote reveal shows here as a panel (#108). The title and countdown stay
+// visible while the Monster is already choosing.
+export function NightScreen({ phase, clockOffsetMs, reveal }: {
+  phase: PhaseStart;
+  clockOffsetMs: number;
+  reveal?: { room: RoomState; vote: VoteReveal } | null;
+}) {
   return (
     <section className="host-stage host-night" aria-labelledby="phase-title">
       <PhaseHeader title="Night falls on the manor" phase={phase} clockOffsetMs={clockOffsetMs} />
 
-      <div className="host-night-scene" aria-hidden="true">
-        <div className="host-moon" />
-        <svg
-          className="host-manor"
-          viewBox="0 0 640 180"
-          width="100%"
-          height="180"
-          preserveAspectRatio="xMidYMax meet"
-        >
-          <path
-            fill="var(--color-bg)"
-            d="M0 180V140H70V95L120 55L170 95V140H205V85L250 40L295 85V140H330V105L375 65L420 105V140H465V75L520 20L575 75V140H640V180Z"
-          />
-        </svg>
-      </div>
+      {reveal ? (
+        <VoteRevealPanel room={reveal.room} vote={reveal.vote} />
+      ) : (
+        <div className="host-night-scene" aria-hidden="true">
+          <div className="host-moon" />
+          <svg
+            className="host-manor"
+            viewBox="0 0 640 180"
+            width="100%"
+            height="180"
+            preserveAspectRatio="xMidYMax meet"
+          >
+            <path
+              fill="var(--color-bg)"
+              d="M0 180V140H70V95L120 55L170 95V140H205V85L250 40L295 85V140H330V105L375 65L420 105V140H465V75L520 20L575 75V140H640V180Z"
+            />
+          </svg>
+        </div>
+      )}
 
       <p className="host-lead">Everyone, look at your phone. The Monster is choosing a victim...</p>
     </section>
@@ -217,9 +227,9 @@ export function MorningScreen({ room, phase, morning, clockOffsetMs }: {
 
 // Costumes use the #78 sprites in public/sprites. They all share one 128x128 canvas, so stacking
 // base, mask, hat, then item draws the whole figure, in the same order as iOS CostumeView.
-function CostumeSprite({ costume }: { costume: Costume }) {
+function CostumeSprite({ costume, small = false }: { costume: Costume; small?: boolean }) {
   return (
-    <div className="host-costume" aria-hidden="true">
+    <div className={`host-costume${small ? ' is-small' : ''}`} aria-hidden="true">
       {['base', costume.mask, costume.hat, costume.item].map((name) => (
         <img key={name} src={`/sprites/${name}.png`} alt="" />
       ))}
@@ -472,20 +482,69 @@ export function DiscussionScreen({
   );
 }
 
+function revealHeadline(room: RoomState, vote: VoteReveal) {
+  return vote.banishedId ? `${nameOf(room, vote.banishedId)} is banished` : 'Nobody was banished';
+}
+
+// One row per player who got votes, plus Skip, most votes first. Ties keep seat order, with Skip last.
+function voteRows(room: RoomState, vote: VoteReveal) {
+  const order = (id: string | null) => (id === null ? room.seats.length : room.seats.findIndex((s) => s.seatId === id));
+  const rows = new Map<string | null, string[]>();
+  for (const v of vote.votes) rows.set(v.targetId, [...(rows.get(v.targetId) ?? []), v.voterId]);
+  return [...rows]
+    .map(([targetId, voterIds]) => ({ targetId, voterIds }))
+    .sort((a, b) => b.voterIds.length - a.voterIds.length || order(a.targetId) - order(b.targetId));
+}
+
+// Who voted for whom, as the voters' costumes under each target (#107), so the room reads it from across it.
+// Every voter's name stays as text next to the sprite.
+function VoteTally({ room, vote }: { room: RoomState; vote: VoteReveal }) {
+  return (
+    <ul className="host-tally">
+      {voteRows(room, vote).map(({ targetId, voterIds }) => {
+        const target = nameOf(room, targetId);
+        const banished = targetId !== null && targetId === vote.banishedId;
+        return (
+          <li key={targetId ?? 'skip'} className={`host-tally-row${banished ? ' is-banished' : ''}`}>
+            <p className="host-tally-target">
+              <strong>{target}</strong>
+              <span className="host-badge">{voterIds.length} {voterIds.length === 1 ? 'vote' : 'votes'}</span>
+            </p>
+            <ul className="host-tally-voters" aria-label={`Votes for ${target}`}>
+              {voterIds.map((id) => {
+                const costume = room.seats.find((s) => s.seatId === id)?.costume;
+                return (
+                  <li key={id} className="host-tally-voter">
+                    {costume && <CostumeSprite costume={costume} small />}
+                    <span>{nameOf(room, id)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// Full screen, for the vote that ends the game. Otherwise the reveal shows on the Night screen.
 export function VoteRevealScreen({ room, vote }: { room: RoomState; vote: VoteReveal }) {
   return (
     <section className="host-stage" aria-labelledby="reveal-title">
       <h2 id="reveal-title" className="host-title">The votes are in</h2>
-      <ul className="host-votes">
-        {vote.votes.map((v) => (
-          <li key={v.voterId}>
-            <strong>{nameOf(room, v.voterId)}</strong> voted for <strong>{nameOf(room, v.targetId)}</strong>
-          </li>
-        ))}
-      </ul>
-      <p className="host-reveal" role="status">
-        {vote.banishedId ? `${nameOf(room, vote.banishedId)} is banished` : 'Nobody was banished'}
-      </p>
+      <p className="host-reveal" role="status">{revealHeadline(room, vote)}</p>
+      <VoteTally room={room} vote={vote} />
+    </section>
+  );
+}
+
+function VoteRevealPanel({ room, vote }: { room: RoomState; vote: VoteReveal }) {
+  return (
+    <section className="host-reveal-panel" aria-labelledby="reveal-panel-title">
+      <h3 id="reveal-panel-title" className="host-muted">The votes are in</h3>
+      <p className="host-reveal is-compact" role="status">{revealHeadline(room, vote)}</p>
+      <VoteTally room={room} vote={vote} />
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { DayProgress, DayResult, MorningReveal, PhaseStart, RoomState } from '../../../shared/generated/SocketEvents';
-import { DayScreen, DiscussionScreen, MorningScreen, NightScreen } from './screens';
+import type { DayProgress, DayResult, MorningReveal, PhaseStart, RoomState, VoteReveal } from '../../../shared/generated/SocketEvents';
+import { DayScreen, DiscussionScreen, MorningScreen, NightScreen, VoteRevealScreen } from './screens';
 
 const mockRoom: RoomState = {
     code: 'MOCK',
@@ -61,6 +61,18 @@ const SAMPLE_DAY_RESULT: DayResult = {
     trait: { slot: 'hat', option: 'top-hat' },
 };
 
+// A tie between Mina and Raven, with Skip ahead of both.
+const SAMPLE_VOTE: VoteReveal = {
+    round: 1,
+    banishedId: null,
+    votes: [
+        { voterId: 'seat-1', targetId: 'seat-3' },
+        { voterId: 'seat-3', targetId: 'seat-1' },
+        { voterId: 'seat-2', targetId: null },
+        { voterId: 'seat-4', targetId: null },
+    ],
+};
+
 export function HostScreenPreview() {
     const [phase, setPhase] = useState<PhaseStart>(() => makeMockPhaseStart('day'));
     const [morning, setMorning] = useState<MorningReveal>(() => ({
@@ -68,6 +80,7 @@ export function HostScreenPreview() {
         deadIds: ['seat-2'],
     }));
     const [showDayResult, setShowDayResult] = useState(false);
+    const [reveal, setReveal] = useState<'none' | 'night' | 'screen'>('none');
 
     const selectPhase = (nextPhase: PhaseStart['phase']) => {
         setPhase(makeMockPhaseStart(nextPhase));
@@ -104,10 +117,29 @@ export function HostScreenPreview() {
                 >
                     {showDayResult ? 'Preview Day voting' : 'Preview Day result'}
                 </button>
+                <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                        setPhase(makeMockPhaseStart('night'));
+                        setReveal((prev) => (prev === 'night' ? 'none' : 'night'));
+                    }}
+                >
+                    {reveal === 'night' ? 'Hide vote reveal' : 'Preview vote reveal at Night'}
+                </button>
+                <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setReveal((prev) => (prev === 'screen' ? 'none' : 'screen'))}
+                >
+                    {reveal === 'screen' ? 'Hide game-ending vote' : 'Preview game-ending vote'}
+                </button>
             </div>
 
-            {phase.phase === 'night' ? (
-                <NightScreen phase={phase} clockOffsetMs={0} />
+            {reveal === 'screen' ? (
+                <VoteRevealScreen room={mockRoom} vote={SAMPLE_VOTE} />
+            ) : phase.phase === 'night' ? (
+                <NightScreen phase={phase} clockOffsetMs={0} reveal={reveal === 'night' ? { room: mockRoom, vote: SAMPLE_VOTE } : null} />
             ) : phase.phase === 'morning' ? (
                 <MorningScreen room={mockRoom} phase={phase} morning={morning} clockOffsetMs={0} />
             ) : phase.phase === 'day' ? (
