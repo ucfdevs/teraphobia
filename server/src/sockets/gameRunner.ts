@@ -71,6 +71,13 @@ export class GameRunner {
     this.send([{ to: 'room', event: 'phase:start', payload: this.phaseStart() }])
   }
 
+  skipPhase() {
+    if (this.paused || this.game.over || this.game.phase === 'night') return false
+    this.stop()
+    this.endPhase()
+    return true
+  }
+
   send(events: Outbound[]) {
     for (const { to, event, payload } of events) {
       if (to === 'room') this.ctx.toRoom(this.room, event as ServerEvent, payload)

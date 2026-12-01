@@ -32,6 +32,13 @@ export interface NightSubmit {
 }
 
 /**
+ * Client to server, event `phase:skip`. Host only. Ends the current phase early, except
+ * Night.
+ */
+export interface PhaseSkip {
+}
+
+/**
  * Client to server, event `power:use`. Monster only, once per game, during Day. Takes no
  * target: the Vampire blocks today's village action, and the Witch fakes today's Search or
  * Commune result (if Candle wins or nothing happens, she keeps the power). The Werewolf's

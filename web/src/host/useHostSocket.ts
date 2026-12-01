@@ -34,6 +34,7 @@ export interface HostGame {
   error: ServerError | null;
   kick(seatId: string): void;
   start(): void;
+  skipPhase(): void;
   clearError(): void;
 }
 
@@ -118,6 +119,7 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
     error,
     kick: (seatId) => socketRef.current?.emit('room:kick', { seatId }),
     start: () => socketRef.current?.emit('room:start', {}),
+    skipPhase: () => socketRef.current?.emit('phase:skip', {}),
     clearError: () => setError(null),
   };
 }

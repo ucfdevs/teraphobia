@@ -15,6 +15,7 @@ const ID_BASE = 'https://teraphobia.com/schemas/'
 export const CLIENT_EVENTS = [
   'day:submit',
   'night:submit',
+  'phase:skip',
   'power:use',
   'room:join',
   'room:kick',

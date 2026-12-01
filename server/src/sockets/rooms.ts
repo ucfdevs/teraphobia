@@ -217,6 +217,23 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       room.runner.start()
     })
 
+    onEvent(socket, 'phase:skip', () => {
+      const room = hostRoom(socket, data, 'phase:skip')
+      if (!room) return
+      if (!room.game || room.game.over) {
+        return sendError(socket, 'wrong_phase', 'The game is over or has not started', 'phase:skip')
+      }
+      if (!room.runner || room.runner.paused) {
+        return sendError(socket, 'wrong_phase', 'The game is paused', 'phase:skip')
+      }
+      if (room.game.phase === 'night') {
+        return sendError(socket, 'wrong_phase', 'Night cannot be skipped', 'phase:skip')
+      }
+      if (!room.runner.skipPhase()) {
+        return sendError(socket, 'wrong_phase', 'The current phase cannot be skipped', 'phase:skip')
+      }
+    })
+
     socket.on('disconnect', () => {
       const room = data.code ? getRoom(data.code) : undefined
       if (!room) return

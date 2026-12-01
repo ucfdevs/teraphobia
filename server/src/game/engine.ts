@@ -151,7 +151,7 @@ export class GameEngine {
     this.monsterType = monsterType
   }
 
-  // Resolves the phase that just ran out and moves to the next one. Phases only end here, on the timer.
+  // Resolves the current phase and moves to the next one, whether its timer ran out or the host skipped it.
   endPhase(): Outbound[] {
     if (this.over) return []
     const events: Outbound[] = []

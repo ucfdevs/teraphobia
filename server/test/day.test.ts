@@ -253,7 +253,7 @@ describe('Day over sockets', () => {
 
   async function toDay(game: Awaited<ReturnType<typeof startGame>>) {
     clock.advance(30_000 + 10_000)
-    await game.host.next('phase:start', (p) => p.phase === 'day')
+    return game.host.next('phase:start', (p) => p.phase === 'day')
   }
 
   it('only the searcher receives the Search trait', async () => {
@@ -278,6 +278,39 @@ describe('Day over sockets', () => {
       expect(JSON.stringify(client.log)).not.toContain(JSON.stringify(found.trait))
     }
     expect(game.monster.all('you:power')).toEqual([{ powerUsed: false }])
+  })
+
+  it('lets the host skip Day, resolving ballots so far and starting the next timer for everyone', async () => {
+    const game = await startGame(harness, hostRoom, 5)
+    const day = await toDay(game)
+    for (const client of [game.host, ...game.phones]) client.clear()
+
+    await game.villagers[0].send('day:submit', { action: 'search' })
+    await game.villagers[1].send('day:submit', { action: 'search' })
+    await game.villagers[2].send('day:submit', { action: 'commune' })
+    await game.host.send('phase:skip', {})
+
+    const nextPhases = await Promise.all(
+      [game.host, ...game.phones].map((client) => client.next('phase:start', (p) => p.phase === 'discussion')),
+    )
+    expect(nextPhases.every((phase) => phase.endsAt > day.endsAt)).toBe(true)
+    expect(nextPhases.every((phase) => phase.endsAt === nextPhases[0].endsAt)).toBe(true)
+    expect(await game.host.next('day:result')).toMatchObject({ round: 1, action: 'search', blocked: false })
+  })
+
+  it('refuses a host skip during Night', async () => {
+    const game = await startGame(harness, hostRoom, 4)
+    await game.host.send('phase:skip', {})
+    expect(await game.host.next('error', (error) => error.event === 'phase:skip')).toMatchObject({ code: 'wrong_phase' })
+    expect(game.host.all('phase:start').filter((phase) => phase.phase === 'night')).toHaveLength(1)
+  })
+
+  it('refuses a skip from a phone', async () => {
+    const game = await startGame(harness, hostRoom, 4)
+    await toDay(game)
+    await game.phones[0].send('phase:skip', {})
+    expect(await game.phones[0].next('error', (error) => error.event === 'phase:skip')).toMatchObject({ code: 'not_host' })
+    expect(game.host.all('phase:start').filter((phase) => phase.phase === 'day')).toHaveLength(1)
   })
 
   it('plays group-vote Days through to a winner', async () => {

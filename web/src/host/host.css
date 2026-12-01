@@ -223,6 +223,17 @@
   gap: var(--space-xl);
 }
 
+.host-skip-action {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: var(--space-lg) 0;
+}
+
+.host-skip {
+  font-size: var(--text-lg);
+}
+
 .host-countdown {
   font-family: var(--font-mono);
   font-size: clamp(3rem, 8vw, 6rem);
