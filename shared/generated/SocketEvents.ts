@@ -406,7 +406,7 @@ export type ItemOption = "lantern" | "pitchfork" | "umbrella" | "raven";
 export type MaskOption = "domino-mask" | "beak-mask" | "pumpkin-mask" | "skull-mask";
 
 /**
- * Public status. A player removed for disconnecting 2 rounds shows as dead.
+ * Public status. A player removed for disconnecting 3 rounds shows as dead.
  */
 export type LifeStatus = "alive" | "dead" | "banished";
 

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { GameEngine } from '../src/game/engine.js'
 import type { Outbound } from '../src/game/engine.js'
+import { NORMAL_DURATIONS_MS as MS } from '../src/game/phases.js'
 import { seededRandom } from '../src/game/random.js'
 import { signAccessToken } from '../src/lib/session.js'
 import { clearRooms, createRoom } from '../src/rooms/store.js'
@@ -252,7 +253,7 @@ describe('Day over sockets', () => {
   })
 
   async function toDay(game: Awaited<ReturnType<typeof startGame>>) {
-    clock.advance(30_000 + 10_000)
+    clock.advance(MS.night + MS.morning)
     return game.host.next('phase:start', (p) => p.phase === 'day')
   }
 
@@ -262,7 +263,7 @@ describe('Day over sockets', () => {
     expect(await game.host.next('day:options')).toEqual({ round: 1, search: true, commune: true })
     for (const phone of game.phones) await phone.send('day:submit', { action: 'search' })
     await game.host.next('day:progress', (p) => p.voted === 6 && p.voters === 6)
-    clock.advance(30_000)
+    clock.advance(MS.day)
 
     const result = await game.host.next('day:result')
     expect(result).toEqual({ round: 1, action: 'search', blocked: false, searcherId: expect.any(String) })
@@ -317,16 +318,16 @@ describe('Day over sockets', () => {
     const game = await startGame(harness, hostRoom, 5)
     const monsterSeat = game.seatOf(game.monster)
     for (const round of [1, 2]) {
-      clock.advance(30_000 + 10_000)
+      clock.advance(MS.night + MS.morning)
       await game.host.next('day:options', (o) => o.round === round)
       for (const phone of game.phones) await phone.send('day:submit', { action: 'commune' })
-      clock.advance(30_000)
+      clock.advance(MS.day)
       expect(await game.host.next('day:result', (r) => r.round === round)).toMatchObject({ round, action: 'commune', blocked: false })
-      clock.advance(60_000)
+      clock.advance(MS.discussion)
       await game.host.next('phase:start', (p) => p.phase === 'vote' && p.round === round)
       // Round 1 skips; round 2 the Villagers banish the Monster.
       for (const v of game.villagers) await v.send('vote:submit', { targetId: round === 2 ? monsterSeat : null })
-      clock.advance(30_000)
+      clock.advance(MS.vote)
     }
     expect(await game.host.next('game:over')).toMatchObject({ winner: 'villagers', endReason: 'banished', rounds: 2 })
   })
@@ -336,7 +337,7 @@ describe('Day over sockets', () => {
     await toDay(game)
     const [voter, target] = game.villagers
     await voter.send('day:submit', { action: 'candle', targetId: game.seatOf(target) })
-    clock.advance(30_000)
+    clock.advance(MS.day)
     expect(await game.host.next('day:result')).toEqual({ round: 1, action: 'candle', blocked: false })
 
     // Only the voter's own outgoing ballot named the target; nothing the server sent does.

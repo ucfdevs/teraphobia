@@ -8,7 +8,7 @@ Teraphobia is a Halloween social deduction party game for 4 to 8 players in one 
 
 - Ship a playable v1 that meets every rubric item for the UCF MERN group project, which will be demoed live.
 - Keep the game unsolved: no fixed sequence of moves guarantees a win for either side.
-- Keep rounds short (about 2.5 minutes at default timers) and easy to learn in one game.
+- Keep rounds short (about 2 minutes at default timers) and easy to learn in one game.
 
 **Success criteria**
 
@@ -73,27 +73,27 @@ One Monster hides among 3 to 7 Villagers; the game loops Night, Morning, Day, Di
 
 ### The round
 
-See [One round (sequence)](diagrams/sequence-round.png). Timers shown are the Normal preset, about 2.5 minutes per round.
+See [One round (sequence)](diagrams/sequence-round.png). Timers shown are the Normal preset, about 2 minutes per round.
 
-1. **Night (30s).** The Monster picks a victim. Villagers privately answer "Who do you suspect?" (shown as an end-game stat; it has no effect).
-2. **Morning (10s).** The shared screen reveals who died, or "Everyone survived the night" if a candle saved them. All deaths look the same.
-3. **Day (30s).** Every living player, the Monster included, votes on one action for the whole village. When the timer ends, the action with the most votes happens once. Ties are broken at random, and if nobody votes, nothing happens. The shared screen shows how many have voted, never who voted for what.
+1. **Night (20s).** The Monster picks a victim. Villagers privately answer "Who do you suspect?" (shown as an end-game stat; it has no effect).
+2. **Morning (7s).** The shared screen reveals who died, or "Everyone survived the night" if a candle saved them. All deaths look the same.
+3. **Day (20s).** Every living player, the Monster included, votes on one action for the whole village. When the timer ends, the action with the most votes happens once. Ties are broken at random, and if nobody votes, nothing happens. The shared screen shows how many have voted, never who voted for what.
     - **Search the crime scene:** one random Villager who voted Search (or any living Villager, if only the Monster did) privately learns one random trait the Monster wears (repeats allowed). The shared screen names the searcher but not the trait. Search is off the ballot the day after a Search, blocked or not.
     - **Commune with the dead:** the shared screen shows one random trait the Monster does not wear (9 possible, repeats allowed), so everyone learns it.
     - **Light a candle:** each Candle voter also picks a player to protect, and the most-picked player (ties broken at random) is safe from tonight's kill. The same player can't be protected two nights in a row. The shared screen says a candle was lit but never who it protects.
 4. The Monster votes on the Day ballot like everyone else, so every phone looks the same. The Vampire's and Witch's power sits inside the private role card, which opens when its owner holds it for half a second.
-5. **Discussion and vote (90s: 60 talk, 30 vote).** Players talk out loud and share or lie about their clues. Each living player votes for a player or Skip on their phone. Votes are secret while open; then the shared screen shows who voted for whom. A player is banished only with more votes than any other option, Skip included. A tie banishes nobody.
+5. **Discussion and vote (65s: 45 talk, 20 vote).** Players talk out loud and share or lie about their clues. Each living player votes for a player or Skip on their phone. Votes are secret while open; then the shared screen shows who voted for whom. A player is banished only with more votes than any other option, Skip included. A tie banishes nobody.
 
 ### Winning
 
-- Villagers win when the Monster is banished, or by forfeit if the Monster disconnects for 2 full rounds.
+- Villagers win when the Monster is banished, or by forfeit if the Monster disconnects for 3 full rounds.
 - The Monster wins when Monsters equal Villagers (one Villager left alive).
 - Win is checked after each Morning reveal and after each vote. There is no round cap.
 - Dead and banished players are fully out: no actions, no votes, no hidden info.
 
 ### Timing and presets
 
-Every phase ends on its timer, never early, so tapping speed proves nothing. The host picks Quick, Normal, or Relaxed in the lobby, which scales all timers. Normal is the default above, about 2.5 minutes per round.
+Every phase ends on its timer, never early, so tapping speed proves nothing. The host picks Quick, Normal, or Relaxed in the lobby, which scales all timers. Normal is the default above, about 2 minutes per round.
 
 ### Why the game is not solved
 
@@ -171,7 +171,7 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 
 - A player who drops rejoins the same seat: guests through a device rejoin token, signed-in players through their account.
 - A missed phase counts as no action; a missed vote counts as Skip.
-- A player gone for 2 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
+- A player gone for 3 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
 - If the host screen drops, the game keeps running on the server, timers pause, and they resume when the host reopens the room.
 - If a lobby's host screen is away for 30 minutes, or never opens in the first 30, the server closes the room and frees the code. It waits longer than mid-game because a host laptop can sleep while players are still arriving. Phones say the room closed and return to Join, including one that only lost its connection and finds the room gone when it reconnects.
 - If the host screen is away for 5 minutes during a game, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
@@ -343,7 +343,7 @@ The game engine is pure TypeScript with no I/O, so most rules are tested fast an
 | Unit: REST | Vitest + Supertest, in-memory MongoDB | At least one test per endpoint (rubric), plus error cases for auth |
 | Socket integration | Vitest + socket.io-client | Join, start, a full scripted game, secrecy (no client receives another player's private data) |
 | E2E web | Playwright, multiple browser contexts | Host plus 4 to 8 simulated players: full game to each win condition, kick, room lock, vote reveal |
-| Reconnect | Playwright + socket client | Player drop and rejoin, Monster gone 2 rounds (forfeit), host screen drop pauses timers, host gone 5 minutes (abandoned), lobby host gone 30 minutes (closed), room replaced by a new one |
+| Reconnect | Playwright + socket client | Player drop and rejoin, Monster gone 3 rounds (forfeit), host screen drop pauses timers, host gone 5 minutes (abandoned), lobby host gone 30 minutes (closed), room replaced by a new one |
 | iOS | XCTest + XCUITest (Xcode Cloud) | Join flow, each phase screen, reconnect banner, decoding of generated types |
 | Balance | Node script with bot strategies | Thousands of games per player count; flags any count where one side wins under 40% or over 60% |
 | Lighthouse | Lighthouse CI | 95+ performance and accessibility, desktop and mobile |

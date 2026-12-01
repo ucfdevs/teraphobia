@@ -136,7 +136,7 @@ struct WatchScreenView: View {
     var body: some View {
         // Everyone's phone is on this screen at once, so it stays neutral for the Monster too.
         PhaseLayout(title: phase.rawValue.capitalized, deadline: deadline, you: you, heading: heading,
-                    look: ScreenLook(you: you, moment: .watchingSharedScreen)) {
+                    look: ScreenLook(you: you, moment: .watchingSharedScreen), countdownAlarms: phase.alarmsAtEnd) {
             StrangerSays(text: "Watch the shared screen. Whatever crept through the night, the news is up there.")
         }
     }

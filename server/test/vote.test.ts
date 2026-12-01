@@ -1,6 +1,7 @@
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameEngine } from '../src/game/engine.js'
+import { NORMAL_DURATIONS_MS as MS } from '../src/game/phases.js'
 import { seededRandom } from '../src/game/random.js'
 import { signAccessToken } from '../src/lib/session.js'
 import { Game } from '../src/models/game.js'
@@ -164,10 +165,10 @@ describe('game over over sockets', () => {
     // Sign in one phone's seat after the fact, as #29's account rejoin would.
     getRoom(code)!.seats.find((s) => s.seatId === game.seatOf(game.villagers[0]))!.userId = player.id
 
-    clock.advance(30_000 + 10_000 + 30_000 + 60_000)
+    clock.advance(MS.night + MS.morning + MS.day + MS.discussion)
     await game.host.next('phase:start', (p) => p.phase === 'vote')
     for (const v of game.villagers) await v.send('vote:submit', { targetId: game.seatOf(game.monster) })
-    clock.advance(30_000)
+    clock.advance(MS.vote)
 
     const reveal = await game.host.next('vote:reveal')
     expect(reveal).toMatchObject({ round: 1, banishedId: game.seatOf(game.monster) })
@@ -204,7 +205,7 @@ describe('runner safety', () => {
       vi.spyOn(GameEngine.prototype, 'endPhase').mockImplementationOnce(() => {
         throw new Error('engine bug')
       })
-      expect(() => clock.advance(30_000)).not.toThrow()
+      expect(() => clock.advance(MS.night)).not.toThrow()
       expect(error).toHaveBeenCalledWith(expect.stringContaining(game.code), expect.any(Error))
       // The server still answers.
       expect((await request(harness.url).get(`/api/rooms/${game.code}`)).status).toBe(200)
