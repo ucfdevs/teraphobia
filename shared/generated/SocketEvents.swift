@@ -171,7 +171,8 @@ public extension NightSubmit {
 // for types that require the use of JSONAny, nor will the implementation of Hashable be
 // synthesized for types that have collections (such as arrays or dictionaries).
 
-/// Client to server, event `phase:skip`. Host only. Ends the current phase early, except Night.
+/// Client to server, event `phase:skip`. Host only. Ends the current phase early, except
+/// Night.
 // MARK: - PhaseSkip
 public struct PhaseSkip: Codable, Equatable {
 

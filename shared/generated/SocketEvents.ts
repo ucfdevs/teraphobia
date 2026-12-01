@@ -32,7 +32,8 @@ export interface NightSubmit {
 }
 
 /**
- * Client to server, event `phase:skip`. Host only. Ends the current phase early, except Night.
+ * Client to server, event `phase:skip`. Host only. Ends the current phase early, except
+ * Night.
  */
 export interface PhaseSkip {
 }
