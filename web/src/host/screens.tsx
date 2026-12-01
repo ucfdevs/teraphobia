@@ -53,13 +53,14 @@ const PRESETS: { value: Preset; label: string; hint: string }[] = [
   { value: 'relaxed', label: 'Relaxed', hint: 'About 4 minutes a round' },
 ];
 
-export function CreateRoom({ busy, error, onCreate, onExit }: {
+export function CreateRoom({ initialPreset = 'normal', busy, error, onCreate, onExit }: {
+  initialPreset?: Preset;
   busy: boolean;
   error: string;
   onCreate(preset: Preset): void;
   onExit(): void;
 }) {
-  const [preset, setPreset] = useState<Preset>('normal');
+  const [preset, setPreset] = useState<Preset>(initialPreset);
   return (
     <section className="host-card" aria-labelledby="create-title">
       <h2 id="create-title" className="host-title">Create a room</h2>
@@ -425,7 +426,7 @@ export function DayScreen({
         <p className="host-lead">
           {dayResult
             ? 'Day votes are in.'
-            : 'Villagers: Search, Commune, or light a Candle on your phone.'}
+            : 'Everyone: Search, Commune, or light a Candle on your phone.'}
         </p>
         {!dayResult && (
           <div className="host-badge host-day-progress" aria-live="polite">

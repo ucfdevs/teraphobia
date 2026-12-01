@@ -311,7 +311,7 @@ final class RoomClient {
             }
             // Once in the room, a refused pick or action is shown on the game screen.
             if joined {
-                gameError = serverError?.message
+                gameError = serverError?.playerMessage
                 // A refused Day ballot didn't replace the one before it, so the screen goes back to that one.
                 if serverError?.event == "day:submit" { ballot = ballotBeforeCast }
                 // A refused power was never held, so the button comes back. Except "power used": then the server
@@ -324,7 +324,7 @@ final class RoomClient {
             case .nameTaken: nameError = "That name is taken in this room"
             case .invalidPayload: nameError = "Names are 1 to 16 characters"
             case nil: roomError = "Can't reach the server"
-            default: roomError = serverError?.message
+            default: roomError = serverError?.playerMessage
             }
             leave()
         }
@@ -357,4 +357,15 @@ final class RoomClient {
 // GET /api/rooms/:code answers { code, status }. REST responses have no generated type.
 private struct RoomCheck: Decodable {
     let status: String
+}
+
+// The server writes its error text for players, except invalid_payload, which carries the raw schema error
+// (like `payload/code must match pattern "^[A-Z]{4}$"`).
+private extension ServerError {
+    var playerMessage: String {
+        switch code {
+        case .invalidPayload: "That didn't go through. Try again."
+        default: message
+        }
+    }
 }
