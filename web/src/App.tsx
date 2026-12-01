@@ -8,8 +8,6 @@ import LandingPage from './pages/LandingPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import HostScreen, { type Session } from './host/HostScreen';
 import ProfilePage from './pages/ProfilePage';
-import CreateRoomPage from './pages/CreateRoomPage';
-import LobbyPlaceholderPage from './pages/LobbyPlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
 import JoinFallbackPage from './pages/JoinFallbackPage';
 import HostScreenPreview from './host/HostScreenPreview';
@@ -481,30 +479,6 @@ export default function App() {
       <Route path="/login" element={renderLoginView()} />
       <Route path="/signin" element={renderLoginView()} />
 
-      {/* FORGOT PASSWORD VIEW */}
-      <Route
-        path="/forgot-password"
-        element={
-          <div className="app-wrapper">
-            {renderFog()}
-            {renderHeader()}
-            <div className="auth-card">
-              <h2 className="card-title">Reset Password</h2>
-              <p style={{ marginBottom: '1.25rem', opacity: 0.85 }}>
-                Password reset via email is coming soon. Please contact support or try signing in again.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate('/signin')}
-                className="btn-primary"
-              >
-                Back to Sign In
-              </button>
-            </div>
-          </div>
-        }
-      />
-
       {/* VERIFY EMAIL VIEW */}
       <Route
         path="/verify"
@@ -771,9 +745,9 @@ export default function App() {
         }
       />
 
-      {/* ISSUE #11 REQUIRED ROUTES */}
-      <Route path="/rooms/new" element={<CreateRoomPage />} />
-      <Route path="/lobby" element={<LobbyPlaceholderPage />} />
+      {/* Old placeholder links go to the real host flow. */}
+      <Route path="/rooms/new" element={<Navigate to="/host" replace />} />
+      <Route path="/lobby" element={<Navigate to="/host" replace />} />
       {import.meta.env.DEV && (
         <Route
           path="/host-preview"

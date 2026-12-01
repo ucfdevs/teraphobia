@@ -43,6 +43,8 @@ export default function HostScreen({ session, onSessionChange, onExit }: Props) 
   const [resuming, setResuming] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
+  // Play again opens Create on the preset the last game used.
+  const [preset, setPreset] = useState<Preset>('normal');
 
   // A fresh access token, refreshing first if this one is about to expire (or if `force`, after the server
   // refused it). Refresh tokens rotate, so callers share one refresh in flight, and the new pair goes back to
@@ -94,7 +96,8 @@ export default function HostScreen({ session, onSessionChange, onExit }: Props) 
     }
   };
 
-  const playAgain = () => {
+  const playAgain = (lastPreset: Preset) => {
+    setPreset(lastPreset);
     setResuming(false);
     setCode(null);
   };
@@ -102,14 +105,14 @@ export default function HostScreen({ session, onSessionChange, onExit }: Props) 
   if (resuming) {
     return <LiveRoom key="resume" getToken={getToken} onPlayAgain={playAgain} onNoRoom={() => setResuming(false)} />;
   }
-  if (!code) return <CreateRoom busy={creating} error={createError} onCreate={createRoom} onExit={onExit} />;
+  if (!code) return <CreateRoom initialPreset={preset} busy={creating} error={createError} onCreate={createRoom} onExit={onExit} />;
   // Keyed by code, so Play again starts a fresh socket for the new room.
   return <LiveRoom key={code} getToken={getToken} onPlayAgain={playAgain} />;
 }
 
 interface LiveRoomProps {
   getToken(): Promise<string>;
-  onPlayAgain(): void;
+  onPlayAgain(preset: Preset): void;
   // Called when the server has no room for this host, so the screen can offer Create instead.
   onNoRoom?(): void;
 }
@@ -135,7 +138,7 @@ function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
   } else if (game.vote && game.showingVote) {
     screen = <VoteRevealScreen room={room} vote={game.vote} />;
   } else if (game.gameOver) {
-    screen = <GameOverScreen room={room} result={game.gameOver} onPlayAgain={onPlayAgain} />;
+    screen = <GameOverScreen room={room} result={game.gameOver} onPlayAgain={() => onPlayAgain(room.preset)} />;
   } else if (room.status === 'lobby') {
     screen = <Lobby room={room} onKick={game.kick} onStart={game.start} />;
   } else if (!phase) {

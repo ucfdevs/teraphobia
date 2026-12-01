@@ -440,7 +440,7 @@ export default function ProfilePage({
 
                         {games.length === 0 ? (
                             <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-                                No finished games yet. Host or join a game to start building your history!
+                                No finished games yet. Sign in on the app and join a game to start building your history.
                             </p>
                         ) : (
                             <>
