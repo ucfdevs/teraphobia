@@ -175,7 +175,7 @@ function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
       {screen}
       {phase && phase.phase !== 'night' && room?.status === 'playing' && !game.gameOver && !lostRoom && (
         <div className="host-skip-action">
-          <SkipButton onSkip={game.skipPhase} disabled={!game.connected} />
+          <SkipButton onSkip={game.skipPhase} ready={game.canSkip} disabled={!game.connected} />
         </div>
       )}
       {!game.connected && room?.status === 'playing' && !game.gameOver && !lostRoom && <PausedOverlay />}

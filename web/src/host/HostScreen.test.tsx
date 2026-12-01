@@ -121,3 +121,69 @@ describe('a host whose room is gone', () => {
     expect(container.querySelector('h2')!.textContent).toBe('This room has closed');
   });
 });
+
+describe('the Skip button', () => {
+  const skipButton = () => container.querySelector<HTMLButtonElement>('.host-skip')!;
+  const skipsSent = () => (sockets.at(-1) as FakeSocket).emit.mock.calls.filter(([event]) => event === 'phase:skip').length;
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    serverSends('room:state', room);
+    serverSends('phase:start', { ...phase, phase: 'morning' });
+    wait(1000);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sends one skip however often it is clicked while the next phase is slow to start', async () => {
+    await click('Skip');
+    await click('Skip');
+    wait(5000);
+    await click('Skip');
+
+    expect(skipsSent()).toBe(1);
+  });
+
+  it('ignores the second half of a double-click when the next phase has already started', async () => {
+    await click('Skip');
+    serverSends('phase:start', phase);
+    wait(300);
+    await click('Skip');
+
+    expect(skipsSent()).toBe(1);
+  });
+
+  it('skips again a second after the next phase starts', async () => {
+    await click('Skip');
+    serverSends('phase:start', phase);
+    wait(1000);
+    await click('Skip');
+
+    expect(skipsSent()).toBe(2);
+  });
+
+  it('works again in the same phase after a reconnect, in case the skip was lost', async () => {
+    await click('Skip');
+    serverSends('disconnect');
+    serverSends('connect');
+    serverSends('phase:start', { ...phase, phase: 'morning' });
+    wait(1000);
+    await click('Skip');
+
+    expect(skipsSent()).toBe(2);
+  });
+
+  it('shows it is off without losing keyboard focus', async () => {
+    skipButton().focus();
+    expect(skipButton().getAttribute('aria-disabled')).toBe('false');
+    await click('Skip');
+
+    expect(skipButton().getAttribute('aria-disabled')).toBe('true');
+    // A disabled button would drop focus, and the host would have to tab back to it every phase.
+    expect(skipButton().disabled).toBe(false);
+    expect(document.activeElement).toBe(skipButton());
+  });
+});
