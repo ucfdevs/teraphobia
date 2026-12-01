@@ -646,9 +646,10 @@ public struct GameOver: Codable, Equatable {
     public let hunches: [Hunch]
     public let monster: Monster
     public let rounds: Int
-    public let winner: Winner
+    /// Null when the game was abandoned: the host screen never came back, so nobody won.
+    public let winner: Winner?
 
-    public init(endReason: EndReason, hunches: [Hunch], monster: Monster, rounds: Int, winner: Winner) {
+    public init(endReason: EndReason, hunches: [Hunch], monster: Monster, rounds: Int, winner: Winner?) {
         self.endReason = endReason
         self.hunches = hunches
         self.monster = monster
@@ -680,7 +681,7 @@ public extension GameOver {
         hunches: [Hunch]? = nil,
         monster: Monster? = nil,
         rounds: Int? = nil,
-        winner: Winner? = nil
+        winner: Winner?? = nil
     ) -> GameOver {
         return GameOver(
             endReason: endReason ?? self.endReason,
@@ -701,6 +702,7 @@ public extension GameOver {
 }
 
 public enum EndReason: String, Codable, Equatable {
+    case abandoned = "abandoned"
     case banished = "banished"
     case forfeit = "forfeit"
     case outnumbered = "outnumbered"

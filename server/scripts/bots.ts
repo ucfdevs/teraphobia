@@ -63,7 +63,7 @@ interface ServerError {
 }
 
 interface GameOver {
-  winner: string
+  winner: string | null
   endReason: string
   rounds: number
   monster: { seatId: string; monsterType: string }
@@ -306,7 +306,7 @@ async function main() {
   clearTimeout(timeout)
 
   const monster = bots.find((b) => b.seatId === result.monster.seatId)?.name ?? result.monster.seatId
-  console.log(`\nGame over after ${result.rounds} round(s): ${result.winner} win (${result.endReason}). The Monster was ${monster}, a ${result.monster.monsterType}.`)
+  console.log(`\nGame over after ${result.rounds} round(s): ${result.winner ? `${result.winner} win` : 'nobody wins'} (${result.endReason}). The Monster was ${monster}, a ${result.monster.monsterType}.`)
   for (const bot of bots) bot.socket.close()
   host?.close()
 }

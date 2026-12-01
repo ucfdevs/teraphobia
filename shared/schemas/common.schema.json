@@ -82,7 +82,7 @@
     },
     "EndReason": {
       "type": "string",
-      "enum": ["banished", "outnumbered", "forfeit"]
+      "enum": ["banished", "outnumbered", "forfeit", "abandoned"]
     },
     "DayAction": {
       "type": "string",

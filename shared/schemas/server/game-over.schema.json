@@ -4,7 +4,13 @@
   "description": "Server to all, event `game:over`. Reveals the Monster, its type, the winner, and every Villager's night hunches.",
   "type": "object",
   "properties": {
-    "winner": { "$ref": "../common.schema.json#/definitions/Winner" },
+    "winner": {
+      "description": "Null when the game was abandoned: the host screen never came back, so nobody won.",
+      "anyOf": [
+        { "$ref": "../common.schema.json#/definitions/Winner" },
+        { "type": "null" }
+      ]
+    },
     "endReason": { "$ref": "../common.schema.json#/definitions/EndReason" },
     "rounds": { "$ref": "../common.schema.json#/definitions/Round" },
     "monster": {

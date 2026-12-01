@@ -31,6 +31,8 @@ export interface HostGame {
   // True for a few seconds after vote:reveal.
   showingVote: boolean;
   gameOver: GameOver | null;
+  // The server has no room for this host, and has closed the socket for good.
+  roomGone: boolean;
   error: ServerError | null;
   kick(seatId: string): void;
   start(): void;
@@ -52,6 +54,7 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
   const [vote, setVote] = useState<VoteReveal | null>(null);
   const [showingVote, setShowingVote] = useState(false);
   const [gameOver, setGameOver] = useState<GameOver | null>(null);
+  const [roomGone, setRoomGone] = useState(false);
   const [error, setError] = useState<ServerError | null>(null);
 
   useEffect(() => {
@@ -96,7 +99,10 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
       voteTimer = setTimeout(() => setShowingVote(false), VOTE_REVEAL_MS);
     });
     socket.on('game:over', (result: GameOver) => setGameOver(result));
-    socket.on('error', (err: ServerError) => setError(err));
+    socket.on('error', (err: ServerError) => {
+      if (err.code === 'room_not_found') setRoomGone(true);
+      else setError(err);
+    });
 
     return () => {
       clearTimeout(voteTimer);
@@ -116,6 +122,7 @@ export function useHostSocket(getToken: () => Promise<string>): HostGame {
     vote,
     showingVote,
     gameOver,
+    roomGone,
     error,
     kick: (seatId) => socketRef.current?.emit('room:kick', { seatId }),
     start: () => socketRef.current?.emit('room:start', {}),

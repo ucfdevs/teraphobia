@@ -294,7 +294,15 @@ final class RoomClient {
             reconnecting = false
         }
         socket.on("game:over") { [weak self] data, _ in
-            self?.gameOver = Self.decode(GameOver.self, data)
+            guard let self else { return }
+            let over = Self.decode(GameOver.self, data)
+            // The host screen never came back (#117). Nobody won, so there's no win or lose screen: back to Join.
+            if over?.endReason == .abandoned {
+                roomError = "The host left, so the game ended"
+                leave()
+                return
+            }
+            gameOver = over
             // The server deletes the room once the game ends, so there's no seat left to come back to.
             Self.clearSeat()
         }

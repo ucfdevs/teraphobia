@@ -173,6 +173,7 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 - A missed phase counts as no action; a missed vote counts as Skip.
 - A player gone for 2 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
 - If the host screen drops, the game keeps running on the server, timers pause, and they resume when the host reopens the room.
+- If the host screen is away for 5 minutes, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join.
 
 ### Profiles and stats
 
@@ -246,7 +247,7 @@ MongoDB stores accounts and finished games only; a live game lives in server mem
 | --- | --- | --- |
 | `users` | `_id`, `email` (unique), `passwordHash?`, `googleId?`, `emailVerified`, `displayName`, `avatarId`, `stats { gamesPlayed, villagerWins, monsterWins { vampire, witch, werewolf } }`, `createdAt` | `passwordHash` or `googleId`, or both when linked. Stats are counters updated at game end |
 | `authTokens` | `_id`, `userId`, `type` (verify, reset, refresh), `tokenHash`, `expiresAt`, `usedAt?` | TTL index on `expiresAt`. Only hashes are stored |
-| `games` | `_id`, `roomCode`, `hostUserId`, `preset`, `startedAt`, `endedAt`, `playerCount`, `monsterType`, `winner` (villagers, monster), `endReason` (banished, outnumbered, forfeit), `rounds` | One document per finished game |
+| `games` | `_id`, `roomCode`, `hostUserId`, `preset`, `startedAt`, `endedAt`, `playerCount`, `monsterType`, `winner` (villagers, monster), `endReason` (banished, outnumbered, forfeit), `rounds` | One document per finished game. Abandoned games are not saved |
 | `gamePlayers` | `_id`, `gameId`, `userId?`, `displayName`, `costume { hat, mask, item }`, `role` (villager, monster), `outcome` (won, lost), `diedRound?`, `nightHunches [playerId]` | Guests are saved with no `userId`. History queries use an index on `userId` |
 
 **In memory only (live game):** room code, seats and rejoin tokens, phase and timer, costumes, Monster seat and type, power used or pending, Day ballots, last Search round, candle targets, votes. A server restart ends live games; that is accepted for v1.
@@ -297,7 +298,7 @@ Every event is defined once in `shared/` JSON Schema; quicktype generates the Ty
 | Server to all | `day:progress` | how many have voted, never what |
 | Server to all | `day:result` | the village's action, blocked, the searcher (Search) or the trait (Commune) |
 | Server to all | `vote:reveal` | votes by player, banishedId? |
-| Server to all | `game:over` | winner, monster seat and type, endReason, hunches |
+| Server to all | `game:over` | winner (null if abandoned), monster seat and type, endReason (banished, outnumbered, forfeit, abandoned), hunches |
 | Server to one | `you:role` | role, monsterType (Monster only), costume |
 | Server to one | `you:result` | private Search clue (searcher only) |
 | Server to one | `you:power` | whether the power is used (Monster, after each Day) |
@@ -340,7 +341,7 @@ The game engine is pure TypeScript with no I/O, so most rules are tested fast an
 | Unit: REST | Vitest + Supertest, in-memory MongoDB | At least one test per endpoint (rubric), plus error cases for auth |
 | Socket integration | Vitest + socket.io-client | Join, start, a full scripted game, secrecy (no client receives another player's private data) |
 | E2E web | Playwright, multiple browser contexts | Host plus 4 to 8 simulated players: full game to each win condition, kick, room lock, vote reveal |
-| Reconnect | Playwright + socket client | Player drop and rejoin, Monster gone 2 rounds (forfeit), host screen drop pauses timers |
+| Reconnect | Playwright + socket client | Player drop and rejoin, Monster gone 2 rounds (forfeit), host screen drop pauses timers, host gone 5 minutes (abandoned) |
 | iOS | XCTest + XCUITest (Xcode Cloud) | Join flow, each phase screen, reconnect banner, decoding of generated types |
 | Balance | Node script with bot strategies | Thousands of games per player count; flags any count where one side wins under 40% or over 60% |
 | Lighthouse | Lighthouse CI | 95+ performance and accessibility, desktop and mobile |
