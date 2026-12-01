@@ -250,6 +250,9 @@ describe('abandoned game (#117)', () => {
         hunches: [],
       })
       await phone.next('room:state', (s) => s.status === 'ended')
+      // Then the server lets the phone go, which is what gets an iOS build that can't read `abandoned` back to Join.
+      await phone.next('disconnect')
+      expect(phone.log.at(-1)).toEqual({ event: 'disconnect', payload: null })
     }
     expect(getRoom(game.code)).toBeUndefined()
     expect(clock.pending()).toBe(0)
@@ -257,6 +260,42 @@ describe('abandoned game (#117)', () => {
     // Too late: a host who comes back now is told the room is gone.
     const host = await harness.connect({ token: signAccessToken(HOST_ID) })
     expect(await host.next('error')).toMatchObject({ code: 'room_not_found' })
+  })
+
+  it('tells a phone that was offline why its game ended', async () => {
+    const game = await startGame(harness, hostRoom, 4)
+    const [away, online] = game.phones
+    const token = await tokenOf(away)
+    await dropAndWait(game, away)
+    game.host.close()
+    await online.next('room:state', (s) => !s.hostConnected)
+    clock.advance(HOST_AWAY_LIMIT_MS)
+    const over = await online.next('game:over')
+
+    const back = await harness.connect()
+    back.emit('room:join', { code: game.code, displayName: 'Anything', rejoinToken: token })
+    await back.next('error')
+    // The error still follows, for iOS builds that can't read `abandoned`.
+    expect(back.log).toEqual([
+      { event: 'game:over', payload: over },
+      { event: 'error', payload: expect.objectContaining({ code: 'room_not_found', event: 'room:join' }) },
+    ])
+    expect(over).toMatchObject({ winner: null, endReason: 'abandoned' })
+  })
+
+  it('tells only the players of the abandoned game', async () => {
+    const game = await startGame(harness, hostRoom, 4)
+    await dropHost(game)
+    clock.advance(HOST_AWAY_LIMIT_MS)
+    await game.phones[0].next('game:over')
+
+    // No token, a made-up one, and one for a seat that was never in this game.
+    for (const rejoinToken of [undefined, 'garbage', signRejoinToken(game.code, 's_unknown')]) {
+      const phone = await harness.connect()
+      phone.emit('room:join', { code: game.code, displayName: 'Stranger', rejoinToken })
+      expect(await phone.next('error')).toMatchObject({ code: 'room_not_found' })
+      expect(phone.all('game:over')).toEqual([])
+    }
   })
 
   it('gives a host who returned a full 5 minutes the next time it drops', async () => {

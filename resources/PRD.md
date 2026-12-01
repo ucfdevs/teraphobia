@@ -173,7 +173,7 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 - A missed phase counts as no action; a missed vote counts as Skip.
 - A player gone for 2 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
 - If the host screen drops, the game keeps running on the server, timers pause, and they resume when the host reopens the room.
-- If the host screen is away for 5 minutes, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join.
+- If the host screen is away for 5 minutes, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
 
 ### Profiles and stats
 

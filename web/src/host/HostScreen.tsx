@@ -121,11 +121,11 @@ interface LiveRoomProps {
 function LiveRoom({ getToken, onPlayAgain, onNoRoom }: LiveRoomProps) {
   const game = useHostSocket(getToken);
   const { room, phase, roomGone, error, clearError } = game;
-  // Away for too long, so the server ended the game (#117). A finished game keeps its Game over screen.
+  // The server no longer has this room. A finished game keeps its Game over screen.
   const lostRoom = roomGone && !game.gameOver;
 
   useEffect(() => {
-    // Only when there was never a room here. Losing one mid-game is explained by RoomGoneScreen instead.
+    // Only when there was never a room here. Losing one shows RoomGoneScreen instead.
     if (roomGone && !room) onNoRoom?.();
   }, [roomGone, room, onNoRoom]);
 

@@ -156,6 +156,20 @@ final class RoomClient {
         Keychain.delete(account: "seat")
     }
 
+    // The server's game:over. Not private, so tests can end a game without a server.
+    func endGame(_ over: GameOver?) {
+        // The host screen never came back (#117). Nobody won, so there's no win or lose screen: back to Join.
+        // A phone that was offline, or closed, gets this when it tries to rejoin.
+        if over?.endReason == .abandoned {
+            roomError = "The host left, so the game ended"
+            leave()
+            return
+        }
+        gameOver = over
+        // The server deletes the room once the game ends, so there's no seat left to come back to.
+        Self.clearSeat()
+    }
+
     func emit(_ event: String, _ value: some Encodable) {
         manager?.defaultSocket.emit(event, Self.payload(value))
     }
@@ -294,17 +308,7 @@ final class RoomClient {
             reconnecting = false
         }
         socket.on("game:over") { [weak self] data, _ in
-            guard let self else { return }
-            let over = Self.decode(GameOver.self, data)
-            // The host screen never came back (#117). Nobody won, so there's no win or lose screen: back to Join.
-            if over?.endReason == .abandoned {
-                roomError = "The host left, so the game ended"
-                leave()
-                return
-            }
-            gameOver = over
-            // The server deletes the room once the game ends, so there's no seat left to come back to.
-            Self.clearSeat()
+            self?.endGame(Self.decode(GameOver.self, data))
         }
         socket.on("error") { [weak self] data, _ in
             guard let self else { return }
@@ -312,7 +316,8 @@ final class RoomClient {
             // Failed retries arrive here as plain strings and are ignored. A refused rejoin ends the session.
             if reconnecting {
                 guard serverError != nil else { return }
-                // Refused at launch means that game already ended, so the Join screen stays quiet.
+                // Refused at launch means that game already ended, so the Join screen stays quiet. For an abandoned
+                // game, game:over comes first and says so.
                 if joined { roomError = "Lost connection to the room" }
                 leave()
                 return

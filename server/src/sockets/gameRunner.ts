@@ -1,7 +1,7 @@
 import { finishGame } from '../games/results.js'
 import type { GameOverPayload } from '../games/results.js'
 import { phaseDurationMs } from '../game/phases.js'
-import type { Outbound } from '../game/engine.js'
+import type { GameOver, Outbound } from '../game/engine.js'
 import { deleteRoom } from '../rooms/store.js'
 import type { Room } from '../rooms/store.js'
 import type { Clock } from './clock.js'
@@ -14,6 +14,8 @@ export interface RunnerContext {
   toSeat(room: Room, seatId: string, event: ServerEvent, payload: unknown): void
   // Sends the public room:state, for deaths and status changes.
   broadcastState(room: Room): void
+  // Called last, once an abandoned game's room is gone.
+  afterAbandon(room: Room, over: GameOver): void
 }
 
 // A player away for this many full rounds is removed as if killed.
@@ -146,6 +148,7 @@ export class GameRunner {
     // room:state now shows `ended`.
     this.ctx.broadcastState(room)
     deleteRoom(room.code)
+    if (over.endReason === 'abandoned') this.ctx.afterAbandon(room, over)
   }
 
   // finishGame sends game:over before it starts saving.

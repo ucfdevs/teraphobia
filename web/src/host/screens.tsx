@@ -539,12 +539,13 @@ export function PausedOverlay() {
   );
 }
 
-// Shown when the host screen reconnects and its room no longer exists.
+// Shown when the host screen reconnects and its room no longer exists. The game may have been abandoned (#117),
+// but a server restart closes rooms too, even in the lobby, so this doesn't say why.
 export function RoomGoneScreen({ onNewRoom }: { onNewRoom(): void }) {
   return (
     <section className="host-stage" aria-labelledby="gone-title" role="alert">
       <h2 id="gone-title" className="host-title">This room has closed</h2>
-      <p className="host-muted">A game ends without a winner, and isn't saved, when its host screen is away for 5 minutes.</p>
+      <p className="host-muted">Create a new room to keep playing.</p>
       <button type="button" className="btn-primary host-start" onClick={onNewRoom}>New room</button>
     </section>
   );
