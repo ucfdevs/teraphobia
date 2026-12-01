@@ -1,20 +1,22 @@
 import SwiftUI
 
 // The phase timer as a ring that empties as time runs out. In the last 5 seconds it turns red,
-// and every second it pulses, thumps a heartbeat haptic and plays the heartbeat sound.
+// and every second it pulses, thumps a heartbeat haptic and plays the heartbeat sound, unless `alarms` is false.
 struct Countdown: View {
     let deadline: Date
     // When the phase began, for how full the ring is. Without one the ring treats the phase as a minute long.
     var startedAt: Date?
     var size: CGFloat = 64
+    var alarms = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let clock = PhaseClock(deadline: deadline, now: context.date)
+            let clock = PhaseClock(deadline: deadline, now: context.date, alarms: alarms)
             RingFace(secondsLeft: clock.secondsLeft,
                      fraction: clock.fractionLeft(since: startedAt ?? deadline.addingTimeInterval(-60)),
                      isFinalSeconds: clock.isFinalSeconds,
-                     size: size)
+                     size: size,
+                     alarms: alarms)
         }
     }
 }
@@ -24,6 +26,7 @@ private struct RingFace: View {
     let fraction: Double
     let isFinalSeconds: Bool
     let size: CGFloat
+    let alarms: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // Counts the pulses. Each new value plays the grow-and-settle keyframes once.
@@ -54,7 +57,7 @@ private struct RingFace: View {
             CubicKeyframe(1.12, duration: 0.12)
             CubicKeyframe(1, duration: 0.35)
         }
-        .sensoryFeedback(.impact(weight: .heavy), trigger: secondsLeft) { _, left in (1...5).contains(left) }
+        .sensoryFeedback(.impact(weight: .heavy), trigger: secondsLeft) { _, left in alarms && (1...5).contains(left) }
         .onChange(of: secondsLeft) {
             guard isFinalSeconds else { return }
             SoundEngine.shared.play(.heartbeat)

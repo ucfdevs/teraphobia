@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { NORMAL_DURATIONS_MS as MS } from '../src/game/phases.js'
 import { seededRandom } from '../src/game/random.js'
 import { signAccessToken } from '../src/lib/session.js'
 import { clearRooms, createRoom, getRoom } from '../src/rooms/store.js'
@@ -91,7 +92,7 @@ describe('night over sockets', () => {
     for (const v of game.villagers) await v.send('night:submit', { suspectId: game.seatOf(game.monster) })
 
     // Everyone has submitted, but Night still runs to its timer.
-    clock.advance(29_999)
+    clock.advance(MS.night - 1)
     await game.host.flush()
     expect(game.host.all('morning:reveal')).toEqual([])
 
@@ -104,7 +105,7 @@ describe('night over sockets', () => {
     expect(getRoom(game.code)!.game!.hunches).toHaveLength(4)
 
     // The dead player can't act next Night.
-    clock.advance(10_000 + 30_000 + 60_000 + 30_000)
+    clock.advance(MS.morning + MS.day + MS.discussion + MS.vote)
     await victim.next('phase:start', (p) => p.phase === 'night' && p.round === 2)
     victim.emit('night:submit', { suspectId: game.seatOf(others[0]) })
     expect(await victim.next('error')).toMatchObject({ code: 'not_allowed', event: 'night:submit' })
@@ -112,7 +113,7 @@ describe('night over sockets', () => {
 
   it('reveals no deaths when the Monster makes no pick', async () => {
     const game = await startGame(harness, hostRoom, 4)
-    clock.advance(30_000)
+    clock.advance(MS.night)
     expect(await game.host.next('morning:reveal')).toEqual({ round: 1, deadIds: [] })
   })
 

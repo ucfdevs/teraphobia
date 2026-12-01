@@ -10,6 +10,7 @@ struct PhaseLayout<Content: View>: View {
     // The big heading under the bar. Defaults to the title.
     var heading: String?
     var look: ScreenLook = .neutral
+    var countdownAlarms = true
     @ViewBuilder let content: Content
 
     @Environment(\.gameBackdrop) private var backdrop
@@ -25,7 +26,7 @@ struct PhaseLayout<Content: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Countdown(deadline: deadline, startedAt: phaseStartedAt, size: 72)
+                    Countdown(deadline: deadline, startedAt: phaseStartedAt, size: 72, alarms: countdownAlarms)
                 }
 
                 RolePeek(you: you)

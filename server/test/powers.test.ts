@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { GameEngine, Outbound } from '../src/game/engine.js'
+import { NORMAL_DURATIONS_MS as MS } from '../src/game/phases.js'
 import { seededRandom } from '../src/game/random.js'
 import { signAccessToken } from '../src/lib/session.js'
 import { clearRooms, createRoom, getRoom } from '../src/rooms/store.js'
@@ -178,7 +179,7 @@ describe('power:use over sockets', () => {
     game.monster.emit('power:use', {})
     expect(await game.monster.next('error')).toMatchObject({ code: 'wrong_phase', event: 'power:use' })
 
-    clock.advance(40_000)
+    clock.advance(MS.night + MS.morning)
     await game.monster.next('phase:start', (p) => p.phase === 'day')
     // Older phones still send a target; it is ignored.
     await game.monster.send('power:use', { targetId: game.seatOf(v1) })

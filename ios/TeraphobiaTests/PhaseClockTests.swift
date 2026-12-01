@@ -19,6 +19,18 @@ struct PhaseClockTests {
         #expect(clock.isFinalSeconds == expected)
     }
 
+    // Quick's Morning lasts 4.69 seconds, so all of it would be the last 5.
+    @Test(arguments: [995.31, 998.0, 999.5])
+    func neverPulsesWithTheAlarmOff(now: Double) {
+        let clock = PhaseClock(deadline: deadline, now: Date(timeIntervalSinceReferenceDate: now), alarms: false)
+        #expect(!clock.isFinalSeconds)
+    }
+
+    @Test(arguments: [(Phase.night, true), (.morning, false), (.day, true), (.discussion, true), (.vote, true)])
+    func onlyMorningHasNoAlarm(phase: Phase, expected: Bool) {
+        #expect(phase.alarmsAtEnd == expected)
+    }
+
     @Test(arguments: [(970.0, 1.0), (985.0, 0.5), (1_000.0, 0.0), (960.0, 1.0), (1_010.0, 0.0)])
     func ringShowsTheShareOfThePhaseLeft(now: Double, expected: Double) {
         let clock = PhaseClock(deadline: deadline, now: Date(timeIntervalSinceReferenceDate: now))

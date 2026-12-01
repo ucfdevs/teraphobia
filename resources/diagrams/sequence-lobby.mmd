@@ -41,7 +41,7 @@ sequenceDiagram
     P->>S: room:join code, rejoinToken (or signed-in account)
     S->>P: you:rejoined full private state
     S->>W: room:state player connected
-    Note over S,P: gone 2 full rounds: removed as if killed, Monster gone means Villagers win
+    Note over S,P: gone 3 full rounds: removed as if killed, Monster gone means Villagers win
 
     Note over W,S: The host screen drops
     S->>P: room:state host disconnected, timers paused
