@@ -109,7 +109,7 @@ describe('a host whose room is gone', () => {
   });
 
   // The host created a new room in another tab, so this one was never away.
-  it('says the host left when its game is abandoned', () => {
+  it('says the host ended or left when its game is abandoned', () => {
     serverSends('room:state', room);
     serverSends('phase:start', phase);
     serverSends('game:over', { ...over, winner: null, endReason: 'abandoned' });
@@ -117,7 +117,7 @@ describe('a host whose room is gone', () => {
     serverSends('disconnect');
 
     expect(container.querySelector('h2')!.textContent).toBe('Nobody wins');
-    expect(container.textContent).toContain('The host left the game.');
+    expect(container.textContent).toContain('The host ended or left the game.');
     expect(container.textContent).not.toContain('away for too long');
     expect(container.querySelector('.host-paused')).toBeNull();
   });

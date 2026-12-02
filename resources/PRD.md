@@ -176,7 +176,7 @@ Each requirement below becomes one or more GitHub issues; its acceptance criteri
 - A player gone for 3 full rounds is removed as if killed. If that player is the Monster, Villagers win by forfeit.
 - If the host screen drops, the game keeps running on the server, timers pause, and they resume when the host reopens the room.
 - If a lobby's host screen is away for 30 minutes, or never opens in the first 30, the server closes the room and frees the code. It waits longer than mid-game because a host laptop can sleep while players are still arriving. Phones say the room closed and return to Join, including one that only lost its connection and finds the room gone when it reconnects.
-- If the host screen is away for 5 minutes during a game, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host left and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
+- If the host screen is away for 5 minutes during a game, the server ends the game as abandoned: nobody wins, no history or stats are saved, and the code is freed. Phones say the host ended or left the game and return to Join, including a phone that was offline when it tries to rejoin (until its rejoin token expires or the server restarts).
 - A host has one room at a time, so creating a new one closes the old one right away. In a lobby, phones say the room closed and return to Join. A running game ends as abandoned, as above. A host tab still connected to the old room is disconnected too.
 
 ### Profiles and stats
