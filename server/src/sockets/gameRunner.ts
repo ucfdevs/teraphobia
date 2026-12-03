@@ -115,7 +115,7 @@ export class GameRunner {
     this.timer = this.ctx.clock.setTimeout(fn, ms)
   }
 
-  // The host screen stayed away, or its host created another room.
+  // The host screen stayed away, or its host ended the game or created another room.
   abandon() {
     this.stop()
     try {
