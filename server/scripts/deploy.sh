@@ -49,12 +49,23 @@ npx tsc --outDir dist.next
 rm -rf dist
 mv dist.next dist
 
+# The app's log file. jlist prints its JSON on the last line. A notice can come first, such as the one pm2
+# prints when it has to start its daemon, which broke #168's deploy.
+app_log() {
+  pm2 jlist | tail -n 1 | node -e '
+    const apps = JSON.parse(require("fs").readFileSync(0, "utf8"))
+    const app = apps.find((a) => a.name === process.argv[1])
+    if (app) console.log(app.pm2_env.pm_out_log_path)
+  ' "$APP"
+}
+
 # Read the log from the end of what's there now, so an old line can't pass for this start.
-LOG=$(pm2 jlist | node -e '
-  const apps = JSON.parse(require("fs").readFileSync(0, "utf8"))
-  const app = apps.find((a) => a.name === process.argv[1])
-  if (app) console.log(app.pm2_env.pm_out_log_path)
-' "$APP")
+LOG=$(app_log)
+if [ -z "$LOG" ]; then
+  # After a reboot pm2 starts with no apps. Bring back the ones it saved, if any.
+  pm2 resurrect >/dev/null || true
+  LOG=$(app_log)
+fi
 if [ -z "$LOG" ]; then
   echo "pm2 has no app named $APP. Start it once by hand from $CHECKOUT/server: pm2 start npm --name $APP -- start" >&2
   exit 1
